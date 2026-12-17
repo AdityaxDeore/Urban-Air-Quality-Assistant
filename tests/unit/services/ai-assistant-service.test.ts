@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { aiAssistantService } from '@/server/services/ai-assistant.service';
+import { RuleBasedAiProvider } from '@/server/providers/ai/fallback/rule-based-ai.provider';
 
 describe('AI Assistant Service & Grounding Engine (Module D)', () => {
   it('generates an evidence-based response grounded in server-retrieved data', async () => {
@@ -85,5 +86,39 @@ describe('AI Assistant Service & Grounding Engine (Module D)', () => {
     expect(result.reply.toLowerCase()).toMatch(/improving|deteriorating|worsening|stable/);
     expect(result.groundingContext.historicalSummary).toBeDefined();
     expect(result.suggestions.length).toBeGreaterThan(0);
+  });
+
+  it('returns the CPCB advisory for a MODERATELY_POLLUTED category', async () => {
+    const provider = new RuleBasedAiProvider();
+    const result = await provider.generateResponse({
+      systemPrompt: '',
+      userMessage: 'What is the current air quality in Delhi?',
+      conversationHistory: [],
+      context: {
+        location: 'Delhi',
+        stationName: 'Anand Vihar',
+        stationCode: 'DL001',
+        aqi: 150,
+        category: 'MODERATELY_POLLUTED',
+        categoryLabel: 'Moderately Polluted',
+        dominantPollutant: 'PM2_5',
+        dominantPollutantName: 'PM2.5',
+        pollutants: [],
+        isDataSufficient: true,
+        dataSufficiencyMessage: '',
+        measurementStatus: 'LIVE',
+        measurementTimestamp: '2026-12-17T00:00:00.000Z',
+        dataAgeHours: 0,
+        isStale: false,
+        weather: null,
+        historicalSummary: null,
+        sourceAttribution: 'CPCB',
+      },
+    });
+
+    expect(result.reply).toContain(
+      'Breathing discomfort to people with lungs, asthma, and heart diseases'
+    );
+    expect(result.reply).not.toContain('Follow standard CPCB environmental precautions');
   });
 });

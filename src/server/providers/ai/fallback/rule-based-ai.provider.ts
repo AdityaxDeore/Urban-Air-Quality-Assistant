@@ -270,7 +270,9 @@ export class RuleBasedAiProvider implements IAiProvider {
         `- **Measurement Station**: ${station} (${context.stationCode})\n` +
         `- **Timestamp**: ${new Date(context.measurementTimestamp).toLocaleString()}\n` +
         `- **Atmospheric Condition**: ${weather ? `${weather.temperature}°C, ${weather.humidity}% humidity, Wind ${weather.windSpeed} km/h (${weather.windDirection})` : 'Surface meteorology unavailable'}\n\n` +
-        `**CPCB Advisory**: ${this.getAdvisoryForCategory(context.category ?? 'MODERATE')}`;
+        `**CPCB Advisory**: ${this.getAdvisoryForCategory(
+          context.category ?? 'MODERATELY_POLLUTED'
+        )}`;
 
       suggestions = [
         `Why is the AQI in ${city} at this level?`,
@@ -294,7 +296,7 @@ export class RuleBasedAiProvider implements IAiProvider {
         return 'Minimal impact. Air quality is considered satisfactory, and air pollution poses little or no risk.';
       case 'SATISFACTORY':
         return 'Minor breathing discomfort to sensitive people. Clean conditions for the general population.';
-      case 'MODERATE':
+      case 'MODERATELY_POLLUTED':
         return 'Breathing discomfort to people with lungs, asthma, and heart diseases. Healthy individuals may notice slight throat irritation.';
       case 'POOR':
         return 'Breathing discomfort to most people on prolonged exposure. Sensitive groups should avoid extended outdoor exertion.';
