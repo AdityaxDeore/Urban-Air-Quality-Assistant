@@ -4,7 +4,7 @@
   "private": true,
   "description": "An intelligent air quality monitoring and assistance platform for India",
   "author": "Development Team",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=20.0.0",
     "pnpm": ">=9.0.0"

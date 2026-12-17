@@ -1,207 +1,195 @@
 # Urban Air Quality Assistant
 
-**An intelligent air quality monitoring and assistance platform for India**
+**A CPCB-compliant urban air quality monitoring, analysis, and grounded AI assistant platform for India.**
+
+Participating in **Winter of Code Social (WOCS) 2026** — [https://woc.codesocial.tech](https://woc.codesocial.tech)
 
 ---
 
-## Project Status
+## Why This Project Matters
 
-✅ **Phase 1 Complete: Technical Blueprint**  
-✅ **Phase 2 Complete: Project Setup & Dependencies**  
-✅ **Phase 3 Complete: Application Foundation & UI System**  
-✅ **Phase 4 Complete: Environmental Data Layer & Providers**  
-✅ **Phase 5 Complete: CPCB AQI Engine & Connected Dashboard**  
-✅ **Phase 6 Complete: Dashboard UI & Current AQI Display**  
-📋 **Next: Phase 7 - Historical Data & Trends Visualization**
+Urban air pollution is a daily public health challenge across Indian cities, yet raw environmental data is often fragmented, full of jargon, and disconnected from practical everyday decisions.
 
----
+The Urban Air Quality Assistant bridges that gap by:
 
-## Overview
-
-The Urban Air Quality Assistant is a full-stack web application that transforms technical environmental measurements into actionable, accessible information for Indian citizens. Built with security-first architecture and grounded AI responses, the platform helps people understand air quality, interpret pollution data, and make informed daily decisions.
-
-### Core Features
-
-- **Real-Time Air Quality Monitoring** with CPCB-compliant AQI calculations
-- **AI-Powered Assistant** providing contextual, grounded environmental insights
-- **Historical Analysis** with interactive charts and trend visualization
-- **Location Intelligence** for city comparisons and nearby station discovery
-- **Weather Context** integration for comprehensive environmental understanding
+- **Using India's Official Standard**: Computes AQI deterministically using the **Central Pollution Control Board (CPCB) National Air Quality Index (NAQI)** methodology—never averaging raw pollutant concentrations or letting an LLM invent numbers.
+- **Showing Full Context & Provenance**: Displays dominant pollutants, sub-indices, units, averaging periods, observation timestamps, data freshness, and explicit insufficient-data states.
+- **Connecting Weather to Dispersion**: Models boundary-layer thermal inversion risk and wind dispersion potential alongside pollutant readings without claiming unsupported causation.
+- **Providing Grounded Guidance**: Pairs an interactive AI assistant (OpenAI or an offline rule-based fallback engine) with server-verified station snapshots, while keeping recommendations cautious and non-medical.
 
 ---
 
-## Technology Stack
+## Core Features
 
-- **Frontend:** Next.js 15, React 19, TypeScript, Tailwind CSS, Radix UI
-- **Backend:** Next.js Route Handlers, Node.js, Zod validation
-- **Database:** PostgreSQL with Prisma ORM
-- **AI Integration:** Provider-independent LLM integration (OpenAI/Anthropic)
-- **Testing:** Vitest, React Testing Library, Playwright
-- **Package Manager:** pnpm
-
----
-
-## Architecture Highlights
-
-- **Modular Full-Stack Monolith** with clear layer separation
-- **Provider Abstraction** for replaceable data sources
-- **Security-First Design** with comprehensive input validation
-- **Deterministic AQI Engine** following official CPCB methodology
-- **Server-Side AI Context** construction (no client-side data fabrication)
+- **Live Dashboard (`/dashboard`)**: CPCB National AQI score, 0–500 scale bar, dominant pollutant, PM2.5/PM10 highlights, WHO 2021 reference toggle, audience-specific non-medical guidance, and weather dispersion analysis.
+- **Location Intelligence (`/locations`)**: Station directory with grid and India map views, optional browser geolocation proximity (Haversine distance), multi-city comparison matrix, and RFC 4180 CSV export.
+- **Historical Trends (`/history`)**: 24h, 7d, 30d, and 90d AQI trajectories, individual pollutant curves against NAAQS limits, multi-city trend comparisons, share links, and CSV export.
+- **Grounded AI Assistant (`/assistant`)**: Conversational Q&A anchored in server-retrieved CPCB measurements, 24h trends, weather context, and multi-city comparisons, with an inspectable grounding context drawer.
+- **CPCB Methodology Reference (`/methodology`)**: Interactive breakdown of CPCB pollutant breakpoints, averaging periods, and health category definitions.
 
 ---
 
-## Documentation
+## Tech Stack
 
-Comprehensive technical documentation available in `/docs`:
-
-- **[PRD.md](docs/PRD.md)** - Product Requirements Document
-- **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** - System Architecture & Design
-- **[DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md)** - Database Design & Schema
-- **[API_CONTRACTS.md](docs/API_CONTRACTS.md)** - REST API Specifications
-- **[DATA_SOURCES.md](docs/DATA_SOURCES.md)** - Data Provider Evaluation
-- **[IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md)** - Development Plan
+- **Framework**: Next.js 15 (App Router), React 19, TypeScript (strict mode)
+- **Styling & UI**: Tailwind CSS, Radix UI primitives, Lucide icons, Recharts
+- **Backend & Validation**: Next.js Route Handlers (`/api/health`, `/api/v1/*`), Zod
+- **Database & ORM**: PostgreSQL 16 (via Docker Compose) & Prisma ORM _(schema and seed ready; runtime services currently use in-memory caching and provider adapters)_
+- **External Providers (Optional)**: `data.gov.in` (CPCB), OpenAQ v3, OpenWeatherMap, OpenAI (`gpt-4o-mini`) — all backed by deterministic mock/rule-based fallbacks for local development
+- **Testing & Tooling**: Vitest, React Testing Library, Playwright, ESLint, Prettier, pnpm
 
 ---
 
-## Quick Start
+## Prerequisites
 
-### Prerequisites
+- **Node.js** `>= 20.0.0` (`.nvmrc` specifies `v22.20.0`)
+- **pnpm** `>= 9.0.0`
+- **Git**
+- **Docker** _(optional)_ — only needed if you want to run a local PostgreSQL instance with `docker-compose.yml`
 
-- **Node.js 20+** (LTS) - Currently using v22.20.0
-- **pnpm 9+** - Package manager (v12.21.0 installed)
-- **PostgreSQL 14+** - Database
-- **Docker** (optional) - For local PostgreSQL via Docker Compose
+---
 
-### Installation
+## Step-by-Step Local Setup
 
-1. **Clone the repository**
+The app runs out of the box in local development mode using deterministic mock CPCB/weather providers and the rule-based AI fallback—no paid API keys or database are required to get started.
+
+1. **Fork and clone the repository**
+
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/<your-username>/Urban-Air-Quality-Assistant.git
    cd Urban-Air-Quality-Assistant
    ```
 
 2. **Install dependencies**
+
    ```bash
    pnpm install
    ```
 
 3. **Set up environment variables**
+
    ```bash
    cp .env.example .env
-   # Edit .env with your actual API keys
    ```
 
-4. **Start PostgreSQL database** (using Docker)
-   ```bash
-   docker-compose up -d
-   ```
+   _(On Windows PowerShell: `Copy-Item .env.example .env`)_
 
-5. **Run database migrations**
-   ```bash
-   pnpm db:migrate
-   ```
+   You can leave all API keys empty (`""`) for local development; the app will automatically fall back to mock environmental data and the rule-based assistant.
 
-6. **Seed the database** (optional - adds sample stations)
-   ```bash
-   pnpm db:seed
-   ```
+4. **Start the development server**
 
-7. **Start development server**
    ```bash
    pnpm dev
    ```
 
-8. **Open your browser**
-   Navigate to [http://localhost:3000](http://localhost:3000)
+5. **Open the application**
 
-### Available Scripts
+   Visit [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Optional: Local PostgreSQL Setup (Prisma + Docker)
+
+If you are working on database-related tasks:
+
+1. Start PostgreSQL with Docker:
+   ```bash
+   docker compose up -d
+   ```
+2. `DATABASE_URL` in `.env.example` is pre-configured to match the local container settings in `docker-compose.yml`.
+3. Generate the Prisma client, push the schema, and seed sample stations:
+   ```bash
+   pnpm db:generate
+   pnpm db:push
+   pnpm db:seed
+   ```
+
+### Verification Commands
+
+Run these before opening a pull request:
 
 ```bash
-pnpm dev           # Start development server
-pnpm build         # Build for production
-pnpm start         # Start production server
-pnpm lint          # Run ESLint
-pnpm typecheck     # Check TypeScript types
-pnpm test          # Run unit tests
-pnpm test:e2e      # Run end-to-end tests
-pnpm format        # Format code with Prettier
-pnpm db:migrate    # Run database migrations
-pnpm db:studio     # Open Prisma Studio
-pnpm db:seed       # Seed database with sample data
+pnpm typecheck      # TypeScript strict check (tsc --noEmit)
+pnpm lint           # ESLint check (next lint)
+pnpm format:check   # Prettier formatting check
+pnpm vitest run     # Run unit and integration tests once
+pnpm build          # Verify production Next.js build
 ```
 
-### Environment Variables
+Other scripts defined in `package.json`:
 
-Required environment variables (see `.env.example` for details):
-
-- `DATABASE_URL` - PostgreSQL connection string
-- `DATA_GOV_IN_API_KEY` - India government data API key
-- `OPENWEATHER_API_KEY` - Weather data provider key
-- `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` - AI provider key
-- `AI_PROVIDER` - Selected AI provider ("openai" or "anthropic")
+```bash
+pnpm test           # Run Vitest in watch mode
+pnpm test:ui        # Open Vitest UI
+pnpm test:coverage  # Run tests with coverage report
+pnpm test:e2e       # Run Playwright end-to-end tests
+pnpm format         # Auto-format files with Prettier
+pnpm db:studio      # Open Prisma Studio
+pnpm audit          # Check dependency advisories
+```
 
 ---
 
-## Project Structure
+## Environment Variables
 
-```
-urban-air-quality-assistant/
-├── docs/                 # Technical documentation
-├── prisma/              # Database schema and migrations
+Defined and validated in `src/lib/env.ts` (see `.env.example` for template values):
+
+| Variable              | Required | Default / Fallback                         | Description                                                              |
+| --------------------- | -------- | ------------------------------------------ | ------------------------------------------------------------------------ |
+| `NODE_ENV`            | No       | `development`                              | `development` \| `test` \| `production`                                  |
+| `DATABASE_URL`        | No       | Local Postgres default in `src/lib/env.ts` | PostgreSQL connection string for Prisma                                  |
+| `NEXT_PUBLIC_APP_URL` | No       | `http://localhost:3000`                    | Public base URL of the app                                               |
+| `DATA_GOV_IN_API_KEY` | No       | Falls back to `MockAirQualityProvider`     | CPCB air quality API key from `data.gov.in`                              |
+| `OPENAQ_API_KEY`      | No       | Falls back to `MockAirQualityProvider`     | OpenAQ v3 API key (used if `DATA_GOV_IN_API_KEY` is unset)               |
+| `OPENWEATHER_API_KEY` | No       | Falls back to `MockWeatherProvider`        | OpenWeatherMap API key                                                   |
+| `AI_PROVIDER`         | No       | `openai`                                   | `openai` \| `anthropic` _(OpenAI is currently wired in `ai.factory.ts`)_ |
+| `OPENAI_API_KEY`      | No       | Falls back to `RuleBasedAiProvider`        | OpenAI API key for `gpt-4o-mini`                                         |
+| `ANTHROPIC_API_KEY`   | No       | Optional in schema                         | Reserved for Anthropic provider support                                  |
+
+---
+
+## Folder Structure
+
+```text
+Urban-Air-Quality-Assistant/
+├── docs/                       # PRD, architecture, AQI methodology, threat model, phase reports
+├── prisma/                     # Prisma schema (schema.prisma) and seed script (seed.ts)
+├── public/                     # Static icons and image assets
 ├── src/
-│   ├── app/            # Next.js App Router pages
-│   ├── components/     # Reusable UI components
-│   ├── features/       # Feature-specific modules
-│   ├── server/         # Backend services and providers
-│   └── lib/            # Utilities and helpers
-├── tests/              # Test suites
-└── scripts/            # Build and utility scripts
+│   ├── app/                    # Next.js App Router pages, layouts, and API route handlers
+│   │   ├── (dashboard)/        # Dashboard, locations, history, assistant, methodology pages
+│   │   └── api/                # /api/health and /api/v1/* REST endpoints
+│   ├── components/             # UI primitives (Radix/Tailwind) and feature view components
+│   ├── features/               # Domain logic (CPCB AQI engine, breakpoints, validation), schemas, types
+│   ├── lib/                    # Env validation, constants, formatters, geo helpers, rate limiter
+│   └── server/                 # Server services, in-memory cache, and data/weather/AI providers
+├── tests/                      # Unit and integration tests (Vitest + React Testing Library)
+├── .env.example                # Environment variable template (dummy values only)
+├── AGENTS.md                   # Engineering, domain, security, and testing invariants
+├── CONTRIBUTING.md             # Contributor workflow and WOCS 2026 guidelines
+├── CODE_OF_CONDUCT.md          # Community standards
+├── docker-compose.yml          # Local PostgreSQL 16 container setup
+└── package.json                # Dependencies and npm/pnpm scripts
 ```
 
 ---
 
-## Development Principles
+## Contributing & Winter of Code Social (WOCS) 2026
 
-1. **Security First** - Every feature designed with security in mind
-2. **Test-Driven** - Critical components developed with comprehensive tests
-3. **Incremental Delivery** - Working software at end of each phase
-4. **Documentation Driven** - Architecture documented before implementation
-5. **Quality Over Speed** - Verifiable engineering over rapid prototyping
+New contributors are warmly welcome—even if this is your first open-source contribution!
 
----
+### Where to Start
 
-## Project Goals
-
-### Primary Objectives
-
-✅ Deliver production-grade air quality monitoring platform  
-✅ Implement CPCB-compliant AQI calculations (validated)  
-✅ Build AI assistant with grounded, trustworthy responses  
-✅ Ensure security audit passes with 0 critical issues  
-✅ Achieve WCAG 2.2 AA accessibility compliance  
-
-### Success Criteria
-
-- Real-time AQI data from authoritative Indian sources
-- AI responses never fabricate environmental measurements
-- >70% test coverage, >95% for AQI calculation engine
-- Responsive design across desktop, tablet, mobile
-- Comprehensive documentation for deployment
+1. Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) and [`AGENTS.md`](./AGENTS.md) to understand project rules, domain invariants (CPCB AQI accuracy, grounded AI, no fabricated data), and PR expectations.
+2. Browse the technical docs in [`docs/`](./docs/), especially [`docs/AQI_METHODOLOGY.md`](./docs/AQI_METHODOLOGY.md), [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md), and [`docs/THREAT_MODEL.md`](./docs/THREAT_MODEL.md).
+3. Explore beginner-friendly modules:
+   - Domain rules & tests: `src/features/air-quality/domain/` and `tests/unit/domain/`
+   - Formatters & geo helpers: `src/lib/` and `tests/unit/lib/`
+   - UI components: `src/components/`
+   - Server providers & services: `src/server/`
+4. Find open issues on GitHub: [Issues](https://github.com/harshiverse/Urban-Air-Quality-Assistant/issues) — look for the **`wocs`** label along with **`level 1`**, **`level 2`**, or **`level 3`**.
+5. Register for WOCS 2026 at [https://woc.codesocial.tech](https://woc.codesocial.tech), comment on an issue to claim it, and wait to be assigned before starting work.
 
 ---
 
 ## License
 
-*To be determined*
-
----
-
-## Contact & Contribution
-
-*Project developed as part of an AI coding challenge.*
-
----
-
-**Built with engineering rigor. Designed for impact.**
-AI-powered urban air quality monitoring, analysis and intelligent environmental assistance platform.
+Licensed under the [MIT License](./LICENSE).

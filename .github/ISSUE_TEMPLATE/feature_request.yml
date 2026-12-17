@@ -1,0 +1,50 @@
+name: Feature / Improvement Request
+description: Propose an improvement, missing test coverage, or enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for proposing an improvement! Please ensure it aligns with the domain and security rules in `AGENTS.md`.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Describe the improvement or missing capability and why it matters.
+      placeholder: Explain what should be added or improved...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_outcome
+    attributes:
+      label: Expected Outcome
+      description: Concrete acceptance criteria for when this issue is complete.
+      placeholder: List the measurable outcomes and required tests...
+    validations:
+      required: true
+
+  - type: textarea
+    id: relevant_files
+    attributes:
+      label: Relevant Files
+      description: List the file paths likely to be created or modified.
+      placeholder: |
+        - src/...
+        - tests/...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Difficulty
+      description: Estimated difficulty level for contributors (WOCS 2026).
+      options:
+        - level 1 (Beginner - 2 pts)
+        - level 2 (Intermediate - 5 pts)
+        - level 3 (Advanced - 11 pts)
+    validations:
+      required: true

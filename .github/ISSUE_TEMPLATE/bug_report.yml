@@ -1,0 +1,57 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in Urban Air Quality Assistant
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please fill in the fields below using facts observed in the repository.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of the bug, steps to reproduce, and actual behavior.
+      placeholder: Describe what went wrong and how to reproduce it...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_outcome
+    attributes:
+      label: Expected Outcome
+      description: What should happen instead (including any CPCB AQI, API, or accessibility requirements).
+      placeholder: Describe the expected behavior...
+    validations:
+      required: true
+
+  - type: textarea
+    id: relevant_files
+    attributes:
+      label: Relevant Files
+      description: List the file paths in the repository related to this bug.
+      placeholder: |
+        - src/...
+        - tests/...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Difficulty
+      description: Estimated difficulty level for contributors (WOCS 2026).
+      options:
+        - level 1 (Beginner - 2 pts)
+        - level 2 (Intermediate - 5 pts)
+        - level 3 (Advanced - 11 pts)
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment (Optional)
+      description: OS, Node.js version, pnpm version, or browser if applicable.
+      placeholder: "e.g., Windows 11 / Node v22.20.0 / pnpm 10"
