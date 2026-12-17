@@ -222,4 +222,26 @@ describe('CPCB AQI Calculation Engine', () => {
       expect(result.sufficiency.isSufficient).toBe(false);
     });
   });
+
+  describe('calculateSubIndex fractional breakpoint gaps', () => {
+    it('interpolates PM2.5 readings between integer breakpoints instead of returning null', () => {
+      expect(calculateSubIndex('PM2_5', 30.4, 'µg/m³')?.subIndex).toBe(50);
+      expect(calculateSubIndex('PM2_5', 30.5, 'µg/m³')?.subIndex).toBe(51);
+      expect(calculateSubIndex('PM2_5', 30.5, 'µg/m³')?.category).toBe('SATISFACTORY');
+      expect(calculateSubIndex('PM2_5', 30.9, 'µg/m³')?.subIndex).toBe(51);
+    });
+
+    it('interpolates PM10 and NO2 gap readings', () => {
+      expect(calculateSubIndex('PM10', 50.4, 'µg/m³')?.subIndex).toBe(50);
+      expect(calculateSubIndex('PM10', 100.5, 'µg/m³')?.subIndex).toBe(101);
+      expect(calculateSubIndex('NO2', 40.5, 'µg/m³')?.subIndex).toBe(51);
+    });
+
+    it('keeps existing integer-boundary outputs unchanged', () => {
+      expect(calculateSubIndex('PM2_5', 30, 'µg/m³')?.subIndex).toBe(50);
+      expect(calculateSubIndex('PM2_5', 31, 'µg/m³')?.subIndex).toBe(51);
+      expect(calculateSubIndex('PM2_5', 60, 'µg/m³')?.subIndex).toBe(100);
+      expect(calculateSubIndex('PM2_5', 61, 'µg/m³')?.subIndex).toBe(101);
+    });
+  });
 });

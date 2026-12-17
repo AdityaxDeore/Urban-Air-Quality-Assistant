@@ -35,7 +35,8 @@ export function calculateSubIndex(
   }
 
   // 2. Find matching breakpoint range
-  for (const r of ranges) {
+  for (let idx = 0; idx < ranges.length; idx++) {
+    const r = ranges[idx];
     if (concentration >= r.cLow && concentration <= r.cHigh) {
       const subIndex = Math.round(
         ((r.iHigh - r.iLow) / (r.cHigh - r.cLow)) * (concentration - r.cLow) + r.iLow
@@ -43,6 +44,24 @@ export function calculateSubIndex(
       return {
         subIndex,
         category: r.category,
+        normalizedConcentration: concentration,
+        standardUnit,
+      };
+    }
+
+    // Fractional readings can fall in the gap between integer breakpoints
+    // (e.g. PM2.5 30.5 between cHigh 30 and next cLow 31). Interpolate
+    // across the gap so those readings still produce a sub-index, while
+    // every existing integer-boundary output stays exactly as before.
+    const next = ranges[idx + 1];
+    if (next && concentration > r.cHigh && concentration < next.cLow) {
+      const subIndex = Math.round(
+        r.iHigh +
+          ((next.iLow - r.iHigh) / (next.cLow - r.cHigh)) * (concentration - r.cHigh)
+      );
+      return {
+        subIndex,
+        category: subIndex > r.iHigh ? next.category : r.category,
         normalizedConcentration: concentration,
         standardUnit,
       };
