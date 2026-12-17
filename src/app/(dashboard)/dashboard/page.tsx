@@ -3,10 +3,12 @@ import Link from 'next/link';
 import {
   Info,
   MapPin,
+  MessageSquare,
   Wind,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -14,7 +16,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { AqiDisplay } from '@/components/air-quality/aqi-display';
 import { AqiScaleBar } from '@/components/air-quality/aqi-scale-bar';
 import { DataFreshnessBadge } from '@/components/air-quality/data-freshness-badge';
@@ -22,11 +23,12 @@ import { DataSourceAttribution } from '@/components/air-quality/data-source-attr
 import { MeasurementStatusIndicator } from '@/components/air-quality/measurement-status-indicator';
 import { EmptyState } from '@/components/ui/empty-state';
 import { CityTabs } from '@/components/dashboard/city-tabs';
+import { DashboardActionsMenu } from '@/components/dashboard/dashboard-actions-menu';
 import { DashboardViewControls } from '@/components/dashboard/dashboard-view-controls';
 import { WeatherContextCard } from '@/components/dashboard/weather-context-card';
 import { airQualityService } from '@/server/services/air-quality.service';
 import { weatherService } from '@/server/services/weather.service';
-import { formatConcentration, getAqiCategoryTextClass } from '@/lib/formatters';
+import { formatConcentration } from '@/lib/formatters';
 
 export const metadata: Metadata = {
   title: 'Dashboard - Air Quality Intelligence',
@@ -66,70 +68,97 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
     <div className="space-y-6">
       <PageHeader
         title={`${snapshot?.city || selectedCity} Air Quality`}
-        description={`Current environmental measurements and official CPCB AQI for ${snapshot?.station.name || selectedCity}.`}
+        description={`Official CPCB environmental readings for ${snapshot?.station.name || selectedCity}.`}
         breadcrumb={<Breadcrumbs items={[{ label: 'Dashboard' }]} />}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <CityTabs cities={SUPPORTED_CITIES} selectedCity={selectedCity} />
+          <div className="flex w-full sm:w-auto items-center gap-2">
+            <Button
+              asChild
+              variant="default"
+              size="default"
+              className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-0 gap-2"
+            >
+              <Link href={`/assistant?city=${encodeURIComponent(selectedCity)}`}>
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                <span>Ask AI Assistant</span>
+              </Link>
+            </Button>
+            <DashboardActionsMenu city={selectedCity} />
           </div>
         }
       />
 
+      {/* Quiet City Switcher aligned cleanly to left edge */}
+      <div className="flex items-center justify-between gap-4">
+        <CityTabs cities={SUPPORTED_CITIES} selectedCity={selectedCity} />
+      </div>
+
       {snapshot ? (
         <>
-          {/* Main layout grid */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {/* Primary AQI Card */}
-            <Card className="md:row-span-2 flex flex-col justify-between interactive-hover">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <CardTitle className="text-base font-semibold">
-                      National AQI (CPCB)
-                    </CardTitle>
-                    <Badge variant="outline" className="text-xs">
-                      India
-                    </Badge>
-                  </div>
+          {/* Primary Overview + Weather Context (Balanced 12-column desktop grid) */}
+          <div className="grid gap-6 lg:grid-cols-12">
+            {/* Left Primary AQI Overview Card (Consolidated from 4 mini stat cards) */}
+            <Card className="lg:col-span-7 flex flex-col justify-between">
+              <CardHeader className="p-6 pb-3 space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <CardTitle className="text-base font-semibold">
+                    National AQI (CPCB)
+                  </CardTitle>
                   <MeasurementStatusIndicator status={snapshot.measurementStatus} />
                 </div>
-                <CardDescription className="flex items-center gap-1.5 pt-1">
+                <CardDescription className="flex items-center gap-2 text-xs text-left">
                   <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span>{snapshot.station.name}</span>
+                  <span>
+                    {snapshot.station.name}, {snapshot.station.state}
+                  </span>
                 </CardDescription>
               </CardHeader>
 
-              <CardContent className="space-y-6">
-                {/* AQI display */}
+              <CardContent className="p-6 pt-2 space-y-6">
+                {/* Left-aligned AQI Score + High-contrast Category Badge */}
                 <AqiDisplay
                   value={snapshot.aqi}
                   category={snapshot.category}
                   size="lg"
+                  align="left"
                 />
 
                 {/* AQI Scale bar with exact marker */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>CPCB Scale (0–500)</span>
-                    <span className="font-medium text-foreground">
+                    <span className="font-medium font-mono text-foreground">
                       Index: {snapshot.aqi ?? 'N/A'}
                     </span>
                   </div>
                   <AqiScaleBar currentValue={snapshot.aqi ?? undefined} />
                 </div>
 
-                {/* Provenance and Freshness info */}
-                <div className="space-y-2 rounded-lg border border-border/60 bg-muted/30 p-3 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Freshness:</span>
-                    <DataFreshnessBadge observedAt={snapshot.measurementTimestamp} />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Sufficiency:</span>
-                    <span className="font-medium text-foreground">
-                      {snapshot.sufficiency.totalValidPollutants} pollutants active
+                {/* Combined Primary Drivers Strip (Dominant, PM2.5, PM10) */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-lg border border-border bg-muted/40 p-4 text-left">
+                  <div className="space-y-1">
+                    <span className="text-xs text-muted-foreground block">Dominant Pollutant</span>
+                    <span className="text-lg font-bold text-foreground block">
+                      {snapshot.dominantPollutant?.replace('_', '.') || '—'}
                     </span>
                   </div>
+                  <div className="space-y-1">
+                    <span className="text-xs text-muted-foreground block">PM2.5 (24h avg)</span>
+                    <span className="text-lg font-bold tabular-nums text-foreground block">
+                      {pm25 ? formatConcentration(pm25.concentration, pm25.unit) : 'N/A'}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-xs text-muted-foreground block">PM10 (24h avg)</span>
+                    <span className="text-lg font-bold tabular-nums text-foreground block">
+                      {pm10 ? formatConcentration(pm10.concentration, pm10.unit) : 'N/A'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Provenance and Freshness footer */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border text-xs">
+                  <DataFreshnessBadge observedAt={snapshot.measurementTimestamp} />
                   <DataSourceAttribution
                     source={snapshot.station.provider}
                     stationName={snapshot.station.name}
@@ -139,100 +168,33 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
               </CardContent>
             </Card>
 
-            {/* Dominant Pollutant */}
-            <Card className="interactive-hover">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Dominant Pollutant
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-bold text-foreground">
-                    {snapshot.dominantPollutant?.replace('_', '.') || '—'}
-                  </span>
-                  {snapshot.category && (
-                    <span className={`text-xs font-semibold ${getAqiCategoryTextClass(snapshot.category)}`}>
-                      Sub-index: {snapshot.aqi ?? '—'}
+            {/* Right Weather & Atmospheric Context Column */}
+            <div className="lg:col-span-5 flex flex-col gap-6">
+              <WeatherContextCard weather={weather} city={selectedCity} />
+
+              {/* Quick Methodology Card */}
+              <Card className="bg-muted/40">
+                <CardContent className="p-4 flex flex-col gap-3 text-xs text-left">
+                  <div className="flex items-start gap-2 text-muted-foreground">
+                    <Info className="h-4 w-4 shrink-0 text-primary mt-0.5" aria-hidden="true" />
+                    <span className="leading-relaxed">
+                      Calculated using CPCB National AQI breakpoints ({snapshot.sufficiency.totalValidPollutants} pollutants active). Overall AQI reflects the highest pollutant sub-index, not an average.
                     </span>
-                  )}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {snapshot.dominantPollutantName || 'Highest sub-index determines overall AQI'}
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* PM2.5 Level */}
-            <Card className="interactive-hover">
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
-                    PM2.5 Level
-                  </CardTitle>
-                  {pm25?.category && (
-                    <Badge variant={pm25.category === 'GOOD' ? 'good' : 'destructive'} className="text-[10px]">
-                      {pm25.category}
-                    </Badge>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold tabular-nums text-foreground">
-                  {pm25 ? formatConcentration(pm25.concentration, pm25.unit) : 'N/A'}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Fine respirable particles (24-hour average)
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* PM10 Level */}
-            <Card className="interactive-hover">
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
-                    PM10 Level
-                  </CardTitle>
-                  {pm10?.category && (
-                    <Badge variant={pm10.category === 'GOOD' ? 'good' : 'secondary'} className="text-[10px]">
-                      {pm10.category}
-                    </Badge>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold tabular-nums text-foreground">
-                  {pm10 ? formatConcentration(pm10.concentration, pm10.unit) : 'N/A'}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Coarse inhalable particles (24-hour average)
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Monitoring Station Metadata */}
-            <Card className="interactive-hover">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Monitoring Station
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm font-semibold text-foreground">
-                  {snapshot.station.name}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  State: {snapshot.station.state} • Code: {snapshot.station.stationCode}
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Weather & Atmospheric Context */}
-            <WeatherContextCard weather={weather} city={selectedCity} />
+                  </div>
+                  <div>
+                    <Link
+                      href="/methodology"
+                      className="font-medium text-primary hover:underline inline-flex items-center gap-1"
+                    >
+                      <span>Read AQI Methodology →</span>
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
 
-          {/* Interactive View Controls (WHO Toggle, Audience Advice Tabs, Pollutant Grid) */}
+          {/* Interactive Health Guidance + Pollutant Grid */}
           <DashboardViewControls
             pollutants={snapshot.pollutants}
             healthAdvisory={snapshot.healthAdvisory}
@@ -242,33 +204,20 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
         </>
       ) : (
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-6">
             <EmptyState
-              title={`No air quality data for ${selectedCity}`}
-              description="Unable to find active monitoring stations for this location. Please select another city from the navigation."
+              title={`No Air Quality Data for ${selectedCity}`}
+              description="Active monitoring stations are currently unavailable for this location. Select another city above or browse all stations."
               icon={Wind}
+              action={
+                <Button asChild variant="outline">
+                  <Link href="/locations">Browse All Stations</Link>
+                </Button>
+              }
             />
           </CardContent>
         </Card>
       )}
-
-      {/* Methodology Callout */}
-      <Card className="bg-muted/40">
-        <CardContent className="flex flex-col sm:flex-row items-center justify-between gap-4 py-4 text-xs">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Info className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <span>
-              Calculated using the official National Air Quality Index methodology (CPCB). Dominant pollutant represents the highest individual sub-index.
-            </span>
-          </div>
-          <Link
-            href="/methodology"
-            className="shrink-0 font-medium text-primary hover:underline"
-          >
-            Read Methodology →
-          </Link>
-        </CardContent>
-      </Card>
     </div>
   );
 }

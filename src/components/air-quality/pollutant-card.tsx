@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils';
 import {
   formatAqiValue,
   getAqiCategoryColorClass,
-  getAqiCategoryTextClass,
 } from '@/lib/formatters';
 import { AQI_CATEGORIES } from '@/lib/constants';
 import {
@@ -69,30 +68,30 @@ const PollutantCard = React.forwardRef<HTMLDivElement, PollutantCardProps>(
       <Card
         ref={ref}
         className={cn(
-          'transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:border-primary/40',
+          'interactive-hover rounded-lg',
           className
         )}
         aria-label={ariaLabel}
       >
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">{name}</CardTitle>
+        <CardHeader className="p-4 pb-2 space-y-1">
+          <CardTitle className="text-sm font-semibold">{name}</CardTitle>
           {averagingPeriod && (
             <p className="text-xs text-muted-foreground">
               {averagingPeriod} avg
             </p>
           )}
         </CardHeader>
-        <CardContent className="space-y-2">
+        <CardContent className="p-4 pt-0 space-y-2">
           {/* Concentration */}
           <div>
-            <span className="text-2xl font-bold tabular-nums">
+            <span className="text-2xl font-bold tabular-nums text-foreground">
               {concentration !== null ? concentration : '—'}
             </span>
             {concentration !== null && (
-              <span className="ml-1 text-sm text-muted-foreground">{unit}</span>
+              <span className="ml-1 text-xs text-muted-foreground">{unit}</span>
             )}
             {concentration === null && (
-              <span className="ml-1 text-sm text-muted-foreground">N/A</span>
+              <span className="ml-1 text-xs text-muted-foreground">N/A</span>
             )}
           </div>
 
@@ -102,25 +101,20 @@ const PollutantCard = React.forwardRef<HTMLDivElement, PollutantCardProps>(
               <>
                 <span
                   className={cn(
-                    'inline-block h-3 w-3 rounded-full',
+                    'inline-block h-2.5 w-2.5 shrink-0 rounded-full',
                     getAqiCategoryColorClass(category)
                   )}
                   aria-hidden="true"
                 />
-                <span
-                  className={cn(
-                    'text-sm font-semibold',
-                    getAqiCategoryTextClass(category)
-                  )}
-                >
+                <span className="text-sm font-semibold tabular-nums text-foreground">
                   {formatAqiValue(subIndex)}
                 </span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground truncate">
                   {categoryLabel}
                 </span>
               </>
             ) : (
-              <span className="text-sm text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Sub-index: N/A
               </span>
             )}

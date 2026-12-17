@@ -34,7 +34,7 @@ export function CityTabs({ cities, selectedCity, className }: CityTabsProps) {
       role="tablist"
       aria-label="Monitored cities"
       className={cn(
-        'inline-flex items-center gap-1 rounded-lg bg-muted/80 p-1 border border-border/50 text-muted-foreground overflow-x-auto max-w-full scrollbar-none',
+        'inline-flex items-center gap-1 rounded-lg bg-muted p-1 border border-border text-muted-foreground overflow-x-auto max-w-full scrollbar-none',
         isPending && 'opacity-70 pointer-events-none',
         className
       )}
@@ -44,14 +44,15 @@ export function CityTabs({ cities, selectedCity, className }: CityTabsProps) {
         return (
           <button
             key={city}
+            type="button"
             role="tab"
             aria-selected={isActive}
             onClick={() => handleCityChange(city)}
             className={cn(
-              'relative rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95',
+              'relative rounded-md px-3 py-2 min-h-[40px] sm:min-h-0 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               isActive
-                ? 'bg-primary text-primary-foreground shadow-sm font-semibold'
-                : 'text-muted-foreground hover:bg-background/60 hover:text-foreground'
+                ? 'bg-background text-foreground shadow-sm font-semibold'
+                : 'text-muted-foreground hover:bg-background/50 hover:text-foreground'
             )}
           >
             {city}

@@ -158,3 +158,30 @@ const CATEGORY_KEY_TO_BADGE_VARIANT: Record<string, string> = {
 export function getAqiBadgeVariant(category: string): string {
   return CATEGORY_KEY_TO_BADGE_VARIANT[category] ?? 'outline';
 }
+
+/**
+ * High-contrast accessible badge foreground/background styles for inline AQI pills
+ * (Guarantees >= 4.5:1 WCAG AA contrast across light & dark surfaces)
+ */
+const CATEGORY_ACCESSIBLE_STYLES: Record<string, { bg: string; fg: string }> = {
+  GOOD: { bg: '#15803d', fg: '#ffffff' },
+  SATISFACTORY: { bg: '#84cc16', fg: '#0f172a' },
+  MODERATELY_POLLUTED: { bg: '#facc15', fg: '#0f172a' },
+  POOR: { bg: '#fb923c', fg: '#0f172a' },
+  VERY_POOR: { bg: '#dc2626', fg: '#ffffff' },
+  SEVERE: { bg: '#991b1b', fg: '#ffffff' },
+};
+
+export function getAqiBadgeStyle(category: string | null | undefined): {
+  backgroundColor: string;
+  color: string;
+} {
+  if (!category) {
+    return { backgroundColor: 'hsl(var(--muted))', color: 'hsl(var(--foreground))' };
+  }
+  const style = CATEGORY_ACCESSIBLE_STYLES[category.toUpperCase()];
+  if (!style) {
+    return { backgroundColor: 'hsl(var(--muted))', color: 'hsl(var(--foreground))' };
+  }
+  return { backgroundColor: style.bg, color: style.fg };
+}

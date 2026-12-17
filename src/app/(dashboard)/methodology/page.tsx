@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Activity } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -8,9 +11,10 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { AQI_CATEGORIES, POLLUTANT_NAMES, POLLUTANT_UNITS } from '@/lib/constants';
+import { getAqiBadgeVariant } from '@/lib/formatters';
 
 export const metadata: Metadata = {
   title: 'AQI Methodology',
@@ -105,14 +109,22 @@ export default function MethodologyPage() {
     <div className="space-y-6">
       <PageHeader
         title="AQI Methodology"
-        description="Learn about the CPCB National Air Quality Index methodology used for all AQI calculations in this application."
+        description="Official CPCB National Air Quality Index methodology used for all calculations."
         breadcrumb={
           <Breadcrumbs
             items={[
-              { label: 'Dashboard', href: '/' },
+              { label: 'Dashboard', href: '/dashboard' },
               { label: 'Methodology' },
             ]}
           />
+        }
+        actions={
+          <Button asChild variant="default" size="default" className="w-full sm:w-auto min-h-[44px] sm:min-h-0 gap-2">
+            <Link href="/dashboard">
+              <Activity className="h-4 w-4" aria-hidden="true" />
+              <span>Open Live Dashboard</span>
+            </Link>
+          </Button>
         }
       />
 
@@ -153,20 +165,18 @@ export default function MethodologyPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {categoryEntries.map(([key, cat]) => (
               <div
                 key={key}
-                className="flex items-center gap-3 rounded-md border border-border p-3"
+                className="flex items-center justify-between gap-3 rounded-lg border border-border p-3"
+                style={{ borderLeftWidth: '4px', borderLeftColor: cat.color }}
               >
-                <div
-                  className="h-8 w-8 rounded-md shrink-0"
-                  style={{ backgroundColor: cat.color }}
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="text-sm font-medium">{cat.label}</p>
-                  <p className="text-xs text-muted-foreground">
+                <div className="space-y-1 text-left">
+                  <Badge variant={getAqiBadgeVariant(key) as BadgeProps['variant']} className="text-xs font-semibold">
+                    {cat.label}
+                  </Badge>
+                  <p className="text-xs text-muted-foreground font-mono">
                     AQI {cat.min}–{cat.max}
                   </p>
                 </div>
@@ -218,38 +228,63 @@ export default function MethodologyPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
+          {/* Mobile Vertical Cards (< md) */}
+          <div className="space-y-3 md:hidden">
+            {BREAKPOINT_TABLE.map((row) => (
+              <div key={`mob-${row.category}`} className="rounded-lg border border-border p-4 space-y-2 text-left">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-foreground">{row.category}</span>
+                  <Badge variant="outline" className="font-mono text-xs">
+                    AQI {row.range}
+                  </Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border text-xs font-mono">
+                  <div>PM2.5: <strong className="text-foreground">{row.pm25}</strong></div>
+                  <div>PM10: <strong className="text-foreground">{row.pm10}</strong></div>
+                  <div>NO₂: <strong className="text-foreground">{row.no2}</strong></div>
+                  <div>SO₂: <strong className="text-foreground">{row.so2}</strong></div>
+                  <div>CO: <strong className="text-foreground">{row.co}</strong></div>
+                  <div>O₃: <strong className="text-foreground">{row.o3}</strong></div>
+                  <div>NH₃: <strong className="text-foreground">{row.nh3}</strong></div>
+                  <div>Pb: <strong className="text-foreground">{row.pb}</strong></div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Reference Table (>= md) */}
+          <div className="hidden md:block overflow-x-auto border border-border rounded-lg">
             <table className="w-full text-sm" role="table">
-              <thead>
+              <thead className="bg-muted">
                 <tr className="border-b border-border">
-                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">
+                  <th className="p-3 text-left font-medium text-muted-foreground">
                     Category
                   </th>
-                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">
+                  <th className="p-3 text-left font-medium text-muted-foreground">
                     AQI
                   </th>
-                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+                  <th className="p-3 text-right font-medium text-muted-foreground">
                     PM2.5
                   </th>
-                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+                  <th className="p-3 text-right font-medium text-muted-foreground">
                     PM10
                   </th>
-                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+                  <th className="p-3 text-right font-medium text-muted-foreground">
                     NO₂
                   </th>
-                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+                  <th className="p-3 text-right font-medium text-muted-foreground">
                     SO₂
                   </th>
-                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+                  <th className="p-3 text-right font-medium text-muted-foreground">
                     CO
                   </th>
-                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+                  <th className="p-3 text-right font-medium text-muted-foreground">
                     O₃
                   </th>
-                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+                  <th className="p-3 text-right font-medium text-muted-foreground">
                     NH₃
                   </th>
-                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+                  <th className="p-3 text-right font-medium text-muted-foreground">
                     Pb
                   </th>
                 </tr>
@@ -258,34 +293,34 @@ export default function MethodologyPage() {
                 {BREAKPOINT_TABLE.map((row) => (
                   <tr
                     key={row.category}
-                    className="border-b border-border last:border-0"
+                    className="border-b border-border last:border-0 hover:bg-muted/40"
                   >
-                    <td className="px-3 py-2 font-medium">{row.category}</td>
-                    <td className="px-3 py-2 text-muted-foreground">
+                    <td className="p-3 font-medium">{row.category}</td>
+                    <td className="p-3 text-muted-foreground font-mono">
                       {row.range}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="p-3 text-right tabular-nums">
                       {row.pm25}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="p-3 text-right tabular-nums">
                       {row.pm10}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="p-3 text-right tabular-nums">
                       {row.no2}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="p-3 text-right tabular-nums">
                       {row.so2}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="p-3 text-right tabular-nums">
                       {row.co}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="p-3 text-right tabular-nums">
                       {row.o3}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="p-3 text-right tabular-nums">
                       {row.nh3}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="p-3 text-right tabular-nums">
                       {row.pb}
                     </td>
                   </tr>
@@ -293,7 +328,7 @@ export default function MethodologyPage() {
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">
+          <p className="mt-3 text-xs text-muted-foreground text-left">
             * O₃ breakpoints above 200 AQI use 1-hour averaging period instead of 8-hour.
             All other pollutants use 24-hour averaging for PM, NO₂, SO₂, NH₃, Pb and
             8-hour for CO, O₃ (up to 200 AQI).

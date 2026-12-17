@@ -4,25 +4,30 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  Activity,
-  ArrowDown,
-  ArrowUp,
   BarChart3,
   Check,
-  CheckCircle2,
   Clock,
   Download,
   Layers,
   MapPin,
+  MoreHorizontal,
   Share2,
-  ShieldCheck,
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   Select,
   SelectContent,
@@ -33,7 +38,7 @@ import {
 import { AqiTrendChart } from '@/components/charts/aqi-trend-chart';
 import { PollutantBreakdownChart } from '@/components/charts/pollutant-breakdown-chart';
 import { ComparisonTrendChart, type ComparisonSeries } from '@/components/charts/comparison-trend-chart';
-import { formatAqiValue, getAqiCategory } from '@/lib/formatters';
+import { formatAqiValue, getAqiCategory, getAqiBadgeVariant } from '@/lib/formatters';
 import type { HistoricalAirQualityDto, HistoryTimeRange } from '@/features/air-quality/types';
 import { cn } from '@/lib/utils';
 
@@ -45,14 +50,14 @@ export interface HistoryViewProps {
   currentRange: HistoryTimeRange;
 }
 
-const RANGE_OPTIONS: Array<{ value: HistoryTimeRange; label: string; description: string }> = [
-  { value: '24h', label: '24 Hours', description: 'Hourly diurnal progression' },
-  { value: '7d', label: '7 Days', description: 'Daily snapshots & weekly pattern' },
-  { value: '30d', label: '30 Days', description: 'Rolling 30-day monthly trend' },
-  { value: '90d', label: '90 Days', description: 'Seasonal quarterly environmental variations' },
+const RANGE_OPTIONS: Array<{ value: HistoryTimeRange; label: string }> = [
+  { value: '24h', label: '24 Hours' },
+  { value: '7d', label: '7 Days' },
+  { value: '30d', label: '30 Days' },
+  { value: '90d', label: '90 Days' },
 ];
 
-const COMPARISON_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
+const COMPARISON_COLORS = ['#2563eb', '#16a34a', '#d97706', '#dc2626', '#7c3aed'];
 
 export function HistoryView({
   initialData,
@@ -96,7 +101,7 @@ export function HistoryView({
         setTimeout(() => setIsCopied(false), 2000);
       }
     } catch {
-      // Ignore clipboard write failures
+      // Ignore clipboard write failures cleanly
     }
   }, []);
 
@@ -164,22 +169,24 @@ export function HistoryView({
     return all.map((item, idx) => ({
       location: item.location,
       stationName: item.station.name,
-      color: COMPARISON_COLORS[idx % COMPARISON_COLORS.length] || '#3b82f6',
+      color: COMPARISON_COLORS[idx % COMPARISON_COLORS.length] || '#2563eb',
       dataPoints: item.dataPoints,
     }));
   }, [initialData, comparisonData]);
 
   return (
     <div className={cn('space-y-6 transition-opacity duration-200', isPending && 'opacity-60 pointer-events-none')}>
-      {/* Control Toolbar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-xl border border-border/60 bg-card/60 backdrop-blur-sm">
+      {/* Unified Control Toolbar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 rounded-lg border border-border bg-card">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-primary shrink-0" />
-            <span className="text-xs font-medium text-muted-foreground">Location:</span>
+            <MapPin className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+            <label htmlFor="history-city-select" className="text-xs font-medium text-muted-foreground">
+              City:
+            </label>
           </div>
           <Select value={currentCity} onValueChange={handleCityChange}>
-            <SelectTrigger className="w-[170px] h-9 text-xs">
+            <SelectTrigger id="history-city-select" className="w-[160px] h-10 text-xs">
               <SelectValue placeholder="Select city" />
             </SelectTrigger>
             <SelectContent>
@@ -191,347 +198,397 @@ export function HistoryView({
             </SelectContent>
           </Select>
 
-          <span className="text-xs text-muted-foreground hidden md:inline">
-            Station: <strong className="text-foreground">{initialData.station.name}</strong>
-          </span>
-        </div>
-
-        {/* Right Action Controls: Range Selector + Export + Share + AI Shortcut */}
-        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
-          {/* Time Range Selector */}
-          <div className="flex items-center gap-1.5 overflow-x-auto">
+          {/* Quiet Neutral Segmented Time Range */}
+          <div
+            role="tablist"
+            aria-label="History time window"
+            className="inline-flex items-center rounded-lg bg-muted p-1 border border-border overflow-x-auto max-w-full"
+          >
             {RANGE_OPTIONS.map((opt) => {
               const isActive = opt.value === currentRange;
               return (
-                <Button
+                <button
                   key={opt.value}
-                  variant={isActive ? 'default' : 'outline'}
-                  size="sm"
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
                   onClick={() => handleRangeChange(opt.value)}
-                  className={cn('h-8 text-xs font-medium px-2.5', isActive ? 'shadow-sm' : 'border-border/60')}
+                  className={cn(
+                    'rounded-md px-3 py-1.5 min-h-[36px] text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    isActive
+                      ? 'bg-background text-foreground shadow-sm font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
                 >
                   {opt.label}
-                </Button>
+                </button>
               );
             })}
           </div>
+        </div>
 
-          <div className="h-4 w-[1px] bg-border/60 hidden sm:block" />
-
-          {/* Export CSV Button */}
+        {/* Right Action Area: Single Primary CTA + Overflow Menu */}
+        <div className="flex items-center gap-2 self-start lg:self-auto w-full sm:w-auto">
           <Button
-            variant="outline"
-            size="sm"
+            type="button"
+            variant="default"
+            size="default"
             onClick={handleExportCsv}
-            className="h-8 text-xs font-medium px-2.5 gap-1.5 border-border/60 hover:bg-muted/80"
-            title="Export historical observations as RFC 4180 CSV"
+            disabled={initialData.dataPoints.length === 0}
+            className="flex-1 sm:flex-initial h-10 min-h-[44px] sm:min-h-0 gap-2"
           >
-            <Download className="h-3.5 w-3.5 text-muted-foreground" />
-            <span>CSV</span>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>Export CSV</span>
           </Button>
 
-          {/* Share Link Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleShare}
-            className="h-8 text-xs font-medium px-2.5 gap-1.5 border-border/60 hover:bg-muted/80"
-            title="Share direct link to this historical view"
-          >
-            {isCopied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-500" />
-                <span className="text-emerald-500">Copied!</span>
-              </>
-            ) : (
-              <>
-                <Share2 className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>Share</span>
-              </>
-            )}
-          </Button>
-
-          {/* Ask AI Shortcut */}
-          <Button
-            asChild
-            variant="secondary"
-            size="sm"
-            className="h-8 text-xs font-medium px-2.5 gap-1.5 shadow-sm bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
-          >
-            <Link
-              href={`/assistant?city=${encodeURIComponent(currentCity)}&query=${encodeURIComponent(
-                `Is the air quality in ${currentCity} improving or worsening over the last ${currentRange}?`
-              )}`}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Ask AI</span>
-            </Link>
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-10 w-10 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0"
+                aria-label="More history options"
+              >
+                <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel className="text-xs text-muted-foreground">
+                More Options
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleShare} className="flex items-center gap-2 cursor-pointer">
+                {isCopied ? (
+                  <>
+                    <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                    <span>Link Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <span>Copy Share Link</span>
+                  </>
+                )}
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link
+                  href={`/assistant?city=${encodeURIComponent(currentCity)}&query=${encodeURIComponent(
+                    `Is the air quality in ${currentCity} improving or worsening over the last ${currentRange}?`
+                  )}`}
+                  className="flex items-center gap-2 cursor-pointer"
+                >
+                  <Sparkles className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  <span>Ask AI About Trend</span>
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      {/* KPI Metric Summary Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Average AQI */}
-        <Card className="interactive-hover">
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center justify-between text-xs">
-              <span>Average AQI</span>
-              <Activity className="h-4 w-4 text-blue-500" />
-            </CardDescription>
-            <CardTitle className="text-2xl font-bold font-mono">
-              {formatAqiValue(summary.avgAqi)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0">
-            {avgCategory ? (
-              <div className="flex items-center gap-2">
-                <span
-                  className="px-2 py-0.5 rounded text-[11px] font-semibold text-white"
-                  style={{ backgroundColor: avgCategory.color }}
-                >
-                  {avgCategory.label}
-                </span>
-                <span className="text-[11px] text-muted-foreground">Period Mean</span>
-              </div>
-            ) : (
-              <span className="text-xs text-muted-foreground">Insufficient Data</span>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Min AQI */}
-        <Card className="interactive-hover">
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center justify-between text-xs">
-              <span>Lowest AQI</span>
-              <ArrowDown className="h-4 w-4 text-emerald-500" />
-            </CardDescription>
-            <CardTitle className="text-2xl font-bold font-mono text-emerald-500">
-              {formatAqiValue(summary.minAqi)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0">
-            {minCategory ? (
-              <div className="flex items-center gap-2">
-                <span
-                  className="px-2 py-0.5 rounded text-[11px] font-semibold text-white"
-                  style={{ backgroundColor: minCategory.color }}
-                >
-                  {minCategory.label}
-                </span>
-                <span className="text-[11px] text-muted-foreground">Best period quality</span>
-              </div>
-            ) : (
-              <span className="text-xs text-muted-foreground">Unavailable</span>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Peak AQI */}
-        <Card className="interactive-hover">
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center justify-between text-xs">
-              <span>Peak AQI</span>
-              <ArrowUp className="h-4 w-4 text-rose-500" />
-            </CardDescription>
-            <CardTitle className="text-2xl font-bold font-mono text-rose-500">
-              {formatAqiValue(summary.maxAqi)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0">
-            {maxCategory ? (
-              <div className="flex items-center gap-2">
-                <span
-                  className="px-2 py-0.5 rounded text-[11px] font-semibold text-white"
-                  style={{ backgroundColor: maxCategory.color }}
-                >
-                  {maxCategory.label}
-                </span>
-                <span className="text-[11px] text-muted-foreground">Max exposure spike</span>
-              </div>
-            ) : (
-              <span className="text-xs text-muted-foreground">Unavailable</span>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Data Completeness */}
-        <Card className="interactive-hover">
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center justify-between text-xs">
-              <span>Sensor Completeness</span>
-              <ShieldCheck className="h-4 w-4 text-primary" />
-            </CardDescription>
-            <CardTitle className="text-2xl font-bold font-mono">
-              {summary.completenessPercentage.toFixed(1)}%
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-              <span>
-                {summary.validPoints}/{summary.totalPoints} points (CPCB valid)
+      {/* Unified Period Summary Strip (Combined from 4 separate cards) */}
+      <Card>
+        <CardContent className="p-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
+            {/* Average AQI */}
+            <div className="p-4 space-y-2 text-left">
+              <span className="text-xs font-medium text-muted-foreground block">
+                Period Average AQI
               </span>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Main Analysis Tabs */}
-      <Tabs defaultValue="aqi-trend" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-3 max-w-md">
-          <TabsTrigger value="aqi-trend" className="text-xs gap-1.5">
-            <BarChart3 className="h-3.5 w-3.5" />
-            AQI Trend
-          </TabsTrigger>
-          <TabsTrigger value="pollutants" className="text-xs gap-1.5">
-            <Layers className="h-3.5 w-3.5" />
-            Pollutants
-          </TabsTrigger>
-          <TabsTrigger value="comparison" className="text-xs gap-1.5">
-            <TrendingUp className="h-3.5 w-3.5" />
-            Metro Comparison
-          </TabsTrigger>
-        </TabsList>
-
-        {/* AQI Trend Tab */}
-        <TabsContent value="aqi-trend" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <span>{initialData.location} AQI Trend</span>
-                    <Badge variant="outline" className="text-xs uppercase font-mono">
-                      {currentRange}
-                    </Badge>
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    Air Quality Index progression mapped across CPCB national breakpoint health zones.
-                  </CardDescription>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Clock className="h-3.5 w-3.5" />
-                  <span>Station: {initialData.station.stationCode}</span>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <AqiTrendChart data={initialData.dataPoints} height={360} showBands={true} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Pollutants Breakdown Tab */}
-        <TabsContent value="pollutants" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <CardTitle className="text-base">Pollutant Concentration Dynamics</CardTitle>
-                  <CardDescription className="text-xs">
-                    Continuous concentrations with CPCB National Ambient Air Quality Standards (NAAQS) safe limits.
-                  </CardDescription>
-                </div>
-                {summary.dominantPollutant && (
-                  <Badge variant="secondary" className="text-xs self-start sm:self-auto">
-                    Primary Driver: {summary.dominantPollutantName || summary.dominantPollutant}
+              <div className="flex items-center gap-2">
+                <span className="text-2xl font-bold font-mono tabular-nums text-foreground">
+                  {formatAqiValue(summary.avgAqi)}
+                </span>
+                {avgCategory && (
+                  <Badge variant={getAqiBadgeVariant(avgCategory.key) as BadgeProps['variant']} className="text-xs">
+                    {avgCategory.label}
                   </Badge>
                 )}
               </div>
-            </CardHeader>
-            <CardContent>
-              <PollutantBreakdownChart data={initialData.dataPoints} height={360} />
-            </CardContent>
-          </Card>
-        </TabsContent>
+            </div>
 
-        {/* Comparison Tab */}
-        <TabsContent value="comparison" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <CardTitle className="text-base">Metro Comparative Trajectory</CardTitle>
-                  <CardDescription className="text-xs">
-                    Simultaneous side-by-side progression between {initialData.location} and other major Indian urban centers.
-                  </CardDescription>
+            {/* Lowest AQI */}
+            <div className="p-4 space-y-2 text-left">
+              <span className="text-xs font-medium text-muted-foreground block">
+                Lowest Recorded AQI
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-2xl font-bold font-mono tabular-nums text-foreground">
+                  {formatAqiValue(summary.minAqi)}
+                </span>
+                {minCategory && (
+                  <Badge variant={getAqiBadgeVariant(minCategory.key) as BadgeProps['variant']} className="text-xs">
+                    {minCategory.label}
+                  </Badge>
+                )}
+              </div>
+            </div>
+
+            {/* Peak AQI */}
+            <div className="p-4 space-y-2 text-left">
+              <span className="text-xs font-medium text-muted-foreground block">
+                Peak Exposure AQI
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-2xl font-bold font-mono tabular-nums text-foreground">
+                  {formatAqiValue(summary.maxAqi)}
+                </span>
+                {maxCategory && (
+                  <Badge variant={getAqiBadgeVariant(maxCategory.key) as BadgeProps['variant']} className="text-xs">
+                    {maxCategory.label}
+                  </Badge>
+                )}
+              </div>
+            </div>
+
+            {/* Data Completeness */}
+            <div className="p-4 space-y-2 text-left">
+              <span className="text-xs font-medium text-muted-foreground block">
+                Data Completeness
+              </span>
+              <div className="space-y-1">
+                <span className="text-2xl font-bold font-mono tabular-nums text-foreground block">
+                  {summary.completenessPercentage.toFixed(1)}%
+                </span>
+                <span className="text-xs text-muted-foreground block">
+                  {summary.validPoints}/{summary.totalPoints} valid intervals
+                </span>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Main Analysis Tabs */}
+      {initialData.dataPoints.length === 0 ? (
+        <Card>
+          <CardContent className="p-6">
+            <EmptyState
+              title="No Historical Records Available"
+              description={`No verified historical readings exist for ${currentCity} across this window. Select a different time range or city above.`}
+              icon={BarChart3}
+            />
+          </CardContent>
+        </Card>
+      ) : (
+        <Tabs defaultValue="aqi-trend" className="space-y-4">
+          <TabsList className="grid w-full sm:w-auto grid-cols-3">
+            <TabsTrigger value="aqi-trend" className="min-h-[40px] px-3 text-xs gap-2">
+              <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>AQI Trend</span>
+            </TabsTrigger>
+            <TabsTrigger value="pollutants" className="min-h-[40px] px-3 text-xs gap-2">
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Pollutants</span>
+            </TabsTrigger>
+            <TabsTrigger value="comparison" className="min-h-[40px] px-3 text-xs gap-2">
+              <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>City Comparison</span>
+            </TabsTrigger>
+          </TabsList>
+
+          {/* AQI Trend Tab */}
+          <TabsContent value="aqi-trend" className="space-y-4">
+            <Card>
+              <CardHeader className="p-4 sm:p-6 pb-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left">
+                  <div className="space-y-1">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <span>{initialData.location} AQI Progression</span>
+                      <Badge variant="outline" className="text-xs uppercase font-mono">
+                        {currentRange}
+                      </Badge>
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      Historical Index mapped against official CPCB health bands.
+                    </CardDescription>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Station: {initialData.station.name}</span>
+                  </div>
                 </div>
-                <Badge variant="outline" className="text-xs font-mono">
-                  {comparisonSeries.length} Metros
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <ComparisonTrendChart series={comparisonSeries} height={360} />
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6 pt-0">
+                <AqiTrendChart data={initialData.dataPoints} height={360} showBands={true} />
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-              {/* Metro Comparison Summary Table */}
-              <div className="mt-6 overflow-x-auto">
-                <table className="w-full text-xs text-left border border-border/60 rounded-lg overflow-hidden">
-                  <thead className="bg-muted/60 text-muted-foreground font-semibold">
-                    <tr>
-                      <th className="p-2.5">Location</th>
-                      <th className="p-2.5">Station</th>
-                      <th className="p-2.5 text-center">Avg AQI</th>
-                      <th className="p-2.5 text-center">Lowest</th>
-                      <th className="p-2.5 text-center">Peak</th>
-                      <th className="p-2.5">Primary Pollutant</th>
-                      <th className="p-2.5 text-right">Completeness</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/40">
-                    {[initialData, ...comparisonData].map((cityItem) => {
-                      const cityAvgCat = cityItem.summary.avgAqi !== null ? getAqiCategory(cityItem.summary.avgAqi) : null;
-                      return (
-                        <tr key={cityItem.location} className="hover:bg-muted/30">
-                          <td className="p-2.5 font-semibold text-foreground flex items-center gap-1.5">
-                            <span
-                              className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
-                              style={{
-                                backgroundColor:
-                                  comparisonSeries.find((s) => s.location === cityItem.location)?.color || '#3b82f6',
-                              }}
-                            />
-                            {cityItem.location}
-                          </td>
-                          <td className="p-2.5 text-muted-foreground">{cityItem.station.name}</td>
-                          <td className="p-2.5 text-center font-mono font-bold">
-                            {formatAqiValue(cityItem.summary.avgAqi)}
-                            {cityAvgCat && (
+          {/* Pollutants Breakdown Tab */}
+          <TabsContent value="pollutants" className="space-y-4">
+            <Card>
+              <CardHeader className="p-4 sm:p-6 pb-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left">
+                  <div className="space-y-1">
+                    <CardTitle className="text-base">Pollutant Concentrations</CardTitle>
+                    <CardDescription className="text-xs">
+                      Measured concentrations with CPCB National Ambient Air Quality Standards (NAAQS) thresholds.
+                    </CardDescription>
+                  </div>
+                  {summary.dominantPollutant && (
+                    <Badge variant="secondary" className="text-xs self-start sm:self-auto">
+                      Dominant: {summary.dominantPollutantName || summary.dominantPollutant}
+                    </Badge>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6 pt-0">
+                <PollutantBreakdownChart data={initialData.dataPoints} height={360} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Comparison Tab */}
+          <TabsContent value="comparison" className="space-y-4">
+            <Card>
+              <CardHeader className="p-4 sm:p-6 pb-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left">
+                  <div className="space-y-1">
+                    <CardTitle className="text-base">Multi-City Comparison</CardTitle>
+                    <CardDescription className="text-xs">
+                      Side-by-side historical AQI trajectory comparing {initialData.location} with peer cities.
+                    </CardDescription>
+                  </div>
+                  <Badge variant="outline" className="text-xs font-mono self-start sm:self-auto">
+                    {comparisonSeries.length} Cities
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6 pt-0 space-y-6">
+                <ComparisonTrendChart series={comparisonSeries} height={360} />
+
+                {/* Mobile Vertical Rows (< md) */}
+                <div className="space-y-3 md:hidden">
+                  {[initialData, ...comparisonData].map((cityItem) => {
+                    const cityAvgCat =
+                      cityItem.summary.avgAqi !== null ? getAqiCategory(cityItem.summary.avgAqi) : null;
+                    return (
+                      <div
+                        key={`mob-${cityItem.location}`}
+                        className="rounded-lg border border-border bg-card p-4 space-y-3 text-left"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <div className="font-semibold text-sm text-foreground flex items-center gap-2">
                               <span
-                                className="ml-1.5 px-1.5 py-0.2 rounded text-[10px] font-semibold text-white"
-                                style={{ backgroundColor: cityAvgCat.color }}
-                              >
-                                {cityAvgCat.label}
-                              </span>
-                            )}
-                          </td>
-                          <td className="p-2.5 text-center font-mono text-emerald-500 font-medium">
-                            {formatAqiValue(cityItem.summary.minAqi)}
-                          </td>
-                          <td className="p-2.5 text-center font-mono text-rose-500 font-medium">
-                            {formatAqiValue(cityItem.summary.maxAqi)}
-                          </td>
-                          <td className="p-2.5 uppercase font-medium">
-                            {cityItem.summary.dominantPollutant || 'N/A'}
-                          </td>
-                          <td className="p-2.5 text-right font-mono text-muted-foreground">
-                            {cityItem.summary.completenessPercentage.toFixed(1)}%
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                                className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
+                                style={{
+                                  backgroundColor:
+                                    comparisonSeries.find((s) => s.location === cityItem.location)?.color ||
+                                    '#2563eb',
+                                }}
+                                aria-hidden="true"
+                              />
+                              <span>{cityItem.location}</span>
+                            </div>
+                            <span className="text-xs text-muted-foreground">{cityItem.station.name}</span>
+                          </div>
+                          {cityAvgCat && (
+                            <Badge
+                              variant={getAqiBadgeVariant(cityAvgCat.key) as BadgeProps['variant']}
+                              className="text-xs shrink-0"
+                            >
+                              Avg {formatAqiValue(cityItem.summary.avgAqi)} · {cityAvgCat.label}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border text-xs">
+                          <div>
+                            <span className="text-muted-foreground block">Lowest</span>
+                            <span className="font-mono font-medium">{formatAqiValue(cityItem.summary.minAqi)}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground block">Peak</span>
+                            <span className="font-mono font-medium">{formatAqiValue(cityItem.summary.maxAqi)}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground block">Primary</span>
+                            <span className="font-medium uppercase">{cityItem.summary.dominantPollutant || 'N/A'}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table (>= md) */}
+                <div className="hidden md:block overflow-x-auto border border-border rounded-lg">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-muted text-muted-foreground font-semibold border-b border-border">
+                      <tr>
+                        <th className="p-3">Location</th>
+                        <th className="p-3">Station</th>
+                        <th className="p-3 text-center">Avg AQI</th>
+                        <th className="p-3 text-center">Lowest</th>
+                        <th className="p-3 text-center">Peak</th>
+                        <th className="p-3">Primary Pollutant</th>
+                        <th className="p-3 text-right">Completeness</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {[initialData, ...comparisonData].map((cityItem) => {
+                        const cityAvgCat =
+                          cityItem.summary.avgAqi !== null ? getAqiCategory(cityItem.summary.avgAqi) : null;
+                        return (
+                          <tr key={cityItem.location} className="hover:bg-muted/40">
+                            <td className="p-3 font-semibold text-foreground">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
+                                  style={{
+                                    backgroundColor:
+                                      comparisonSeries.find((s) => s.location === cityItem.location)?.color ||
+                                      '#2563eb',
+                                  }}
+                                  aria-hidden="true"
+                                />
+                                <span>{cityItem.location}</span>
+                              </div>
+                            </td>
+                            <td className="p-3 text-muted-foreground">{cityItem.station.name}</td>
+                            <td className="p-3 text-center">
+                              <div className="inline-flex items-center gap-2">
+                                <span className="font-mono font-bold tabular-nums">
+                                  {formatAqiValue(cityItem.summary.avgAqi)}
+                                </span>
+                                {cityAvgCat && (
+                                  <Badge
+                                    variant={getAqiBadgeVariant(cityAvgCat.key) as BadgeProps['variant']}
+                                    className="text-[11px]"
+                                  >
+                                    {cityAvgCat.label}
+                                  </Badge>
+                                )}
+                              </div>
+                            </td>
+                            <td className="p-3 text-center font-mono tabular-nums text-foreground">
+                              {formatAqiValue(cityItem.summary.minAqi)}
+                            </td>
+                            <td className="p-3 text-center font-mono tabular-nums text-foreground">
+                              {formatAqiValue(cityItem.summary.maxAqi)}
+                            </td>
+                            <td className="p-3 uppercase font-medium">
+                              {cityItem.summary.dominantPollutant || 'N/A'}
+                            </td>
+                            <td className="p-3 text-right font-mono tabular-nums text-muted-foreground">
+                              {cityItem.summary.completenessPercentage.toFixed(1)}%
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      )}
 
       {/* Attribution & Metadata Footer */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-muted-foreground p-3 rounded-lg border border-border/40 bg-card/30">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-muted-foreground p-4 rounded-lg border border-border bg-muted/30 text-left">
         <span>Source: {initialData.sourceAttribution}</span>
         <span>Retrieved: {new Date(initialData.retrievedAt).toLocaleString()}</span>
       </div>

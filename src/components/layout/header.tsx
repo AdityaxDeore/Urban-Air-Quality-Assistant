@@ -15,30 +15,31 @@ interface HeaderProps {
 export function Header({ onMenuToggle }: HeaderProps) {
   return (
     <header
-      className="sticky top-0 z-40 flex h-14 items-center gap-4 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 px-4 transition-colors duration-200"
+      className="sticky top-0 z-40 flex h-14 items-center border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 px-4 md:px-6 transition-colors duration-200"
       role="banner"
     >
-      {/* Mobile menu toggle */}
-      {onMenuToggle && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="md:hidden transition-transform active:scale-95"
-          onClick={onMenuToggle}
-          aria-label="Toggle navigation menu"
-        >
-          <Menu className="h-5 w-5" aria-hidden="true" />
-        </Button>
-      )}
+      <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-4">
+        {/* Mobile menu toggle (>= 44px tap target) */}
+        <div className="flex items-center gap-3">
+          {onMenuToggle && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden h-11 w-11"
+              onClick={onMenuToggle}
+              aria-label="Toggle navigation menu"
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </Button>
+          )}
+        </div>
 
-      {/* Page title area */}
-      <div className="flex-1 min-w-0" />
-
-      {/* Right side controls: Smooth City Switcher and 1-Click Smooth Theme Toggle */}
-      <div className="flex items-center gap-2 shrink-0">
-        <CitySelectorMenu />
-        <div className="h-4 w-px bg-border/60 mx-1 hidden sm:block" aria-hidden="true" />
-        <ThemeToggle />
+        {/* Right side controls: City Switcher + Theme Toggle */}
+        <div className="flex items-center gap-3 shrink-0">
+          <CitySelectorMenu />
+          <div className="h-4 w-px bg-border hidden sm:block" aria-hidden="true" />
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

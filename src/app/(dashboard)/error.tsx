@@ -50,7 +50,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
           Try again
         </Button>
         <Button variant="ghost" asChild>
-          <Link href="/">Go to Dashboard</Link>
+          <Link href="/dashboard">Go to Dashboard</Link>
         </Button>
       </div>
     </div>

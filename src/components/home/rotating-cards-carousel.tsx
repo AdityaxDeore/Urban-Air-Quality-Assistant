@@ -6,7 +6,6 @@ import {
   ChevronRight,
   Play,
   Pause,
-  Sparkles,
   MapPin,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -196,26 +195,18 @@ export function RotatingCardsCarousel() {
 
   return (
     <section
-      tabIndex={0}
+      aria-label="Environmental stations and standards highlights"
       onKeyDown={handleKeyDown}
-      className="relative overflow-hidden py-16 px-4 sm:px-6 lg:px-12 bg-background border-b border-border outline-none"
+      className="relative overflow-hidden py-12 px-4 sm:px-6 lg:px-8 bg-background border-b border-border"
     >
-      {/* Background ambient lighting */}
-      <div className="absolute inset-0 bg-radial from-primary/10 via-transparent to-transparent opacity-60 pointer-events-none" />
-
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="max-w-[1200px] mx-auto space-y-6">
         {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary shadow-sm">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Interactive 3D Perspective</span>
-          </div>
-
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-            Environmental Chronicles & Insights
+        <div className="max-w-2xl space-y-2 text-left">
+          <h2 className="text-2xl font-bold tracking-tight text-foreground">
+            Station Profiles & Standards
           </h2>
           <p className="text-sm text-muted-foreground">
-            Explore rotating urban stations, meteorological episodes, and mitigation intelligence.
+            Explore Indian monitoring stations, regional dispersion patterns, and CPCB/WHO benchmarks.
           </p>
         </div>
 
@@ -223,7 +214,7 @@ export function RotatingCardsCarousel() {
         <div
           className="relative mx-auto flex items-center justify-center select-none"
           style={{
-            height: '480px',
+            height: '400px',
             perspective: '1200px',
           }}
           onMouseEnter={() => setIsPlaying(false)}
@@ -231,10 +222,10 @@ export function RotatingCardsCarousel() {
         >
           {/* Rotating Carousel Cylinder with smooth 700ms GPU easing */}
           <div
-            className="relative w-[210px] sm:w-[230px] h-[280px] sm:h-[300px] transition-transform duration-700 ease-out"
+            className="relative w-[220px] sm:w-[240px] h-[280px] transition-transform duration-700 ease-out"
             style={{
               transformStyle: 'preserve-3d',
-              transform: `rotateX(-12deg) rotateY(${rotationAngle}deg)`,
+              transform: `rotateX(-10deg) rotateY(${rotationAngle}deg)`,
               transitionTimingFunction: 'cubic-bezier(0.25, 1, 0.5, 1)',
             }}
           >
@@ -252,47 +243,42 @@ export function RotatingCardsCarousel() {
               const isBack = absDiff >= 3;
 
               return (
-                <div
+                <button
                   key={card.id}
+                  type="button"
                   onClick={() => handleCardClick(index)}
                   className={cn(
-                    'absolute inset-0 rounded-3xl border-2 p-5 flex flex-col justify-between cursor-pointer transition-all duration-500 backdrop-blur-md shadow-2xl',
+                    'absolute inset-0 rounded-lg border p-4 text-left flex flex-col justify-between cursor-pointer transition-all duration-500 bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isFront
-                      ? 'border-primary/80 shadow-primary/25 opacity-100 scale-105 ring-2 ring-primary/40 z-30'
+                      ? 'border-primary shadow-md opacity-100 scale-105 z-30'
                       : isImmediate
-                        ? 'border-border/70 opacity-80 scale-95 hover:opacity-95 z-20'
+                        ? 'border-border opacity-85 scale-95 hover:opacity-100 z-20'
                         : isBack
-                          ? 'border-border/20 opacity-35 grayscale-[35%] scale-85 shadow-none z-0'
-                          : 'border-border/50 opacity-60 scale-90 z-10'
+                          ? 'border-border/40 opacity-35 scale-90 z-0'
+                          : 'border-border/70 opacity-65 scale-90 z-10'
                   )}
                   style={{
                     transform: `rotateY(${cardAngle}deg) translateZ(${radius}px)`,
-                    background: `linear-gradient(145deg, hsl(var(--card)) 0%, hsl(var(--card)/0.85) 100%)`,
                     backfaceVisibility: 'visible',
                   }}
                 >
-                  {/* Card Top: Date & Badge */}
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
+                  {/* Card Top: Date & Category */}
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-muted-foreground uppercase">
                       {card.date}
                     </span>
-                    <span
-                      className={cn(
-                        'rounded-full px-2 py-0.5 text-[9px] font-bold border uppercase tracking-widest',
-                        card.badgeColor
-                      )}
-                    >
+                    <span className="rounded-full px-2 py-0.5 text-[11px] font-medium border border-border bg-muted text-foreground">
                       {card.category}
                     </span>
                   </div>
 
                   {/* Card Center: Visual & Title */}
-                  <div className="space-y-1.5 my-auto">
-                    <div className="flex items-center gap-1.5 text-xs text-primary font-semibold tracking-wide">
-                      <MapPin className="h-3 w-3" />
+                  <div className="space-y-1 my-auto">
+                    <div className="flex items-center gap-1 text-xs text-primary font-semibold tracking-wide">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{card.tag}</span>
                     </div>
-                    <h3 className="text-xl sm:text-2xl font-black tracking-tight text-foreground leading-tight">
+                    <h3 className="text-xl font-bold tracking-tight text-foreground leading-tight">
                       {card.title}
                     </h3>
                     <p className="text-xs text-muted-foreground font-medium">
@@ -300,13 +286,13 @@ export function RotatingCardsCarousel() {
                     </p>
                   </div>
 
-                  {/* Card Bottom: Description & Status */}
-                  <div className="border-t border-border/40 pt-2.5">
-                    <p className="text-[11px] text-muted-foreground/90 leading-relaxed line-clamp-2">
+                  {/* Card Bottom: Description */}
+                  <div className="border-t border-border pt-2 w-full">
+                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
                       {card.description}
                     </p>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -314,34 +300,34 @@ export function RotatingCardsCarousel() {
 
         {/* Carousel Controls Bar */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-          {/* Action buttons */}
+          {/* Action buttons (>= 40px desktop / >= 44px mobile tap targets) */}
           <div className="flex items-center gap-3">
             <Button
               variant="outline"
               size="icon"
               onClick={handlePrev}
-              className="rounded-full h-9 w-9 active:scale-95 transition-transform"
-              aria-label="Previous card"
+              className="rounded-full h-11 w-11 sm:h-10 sm:w-10"
+              aria-label="Previous station profile"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
 
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               onClick={() => setIsPlaying((prev) => !prev)}
-              className="gap-2 rounded-full px-3.5 text-xs text-muted-foreground hover:text-foreground border border-border/50"
-              aria-label={isPlaying ? 'Pause rotation' : 'Resume rotation'}
+              className="gap-2 rounded-full h-11 sm:h-10 px-4 text-xs"
+              aria-label={isPlaying ? 'Pause station carousel' : 'Resume station carousel'}
             >
               {isPlaying ? (
                 <>
-                  <Pause className="h-3.5 w-3.5 text-primary" />
-                  <span>Pause</span>
+                  <Pause className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Pause Carousel</span>
                 </>
               ) : (
                 <>
-                  <Play className="h-3.5 w-3.5 text-primary" />
-                  <span>Rotate</span>
+                  <Play className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Play Carousel</span>
                 </>
               )}
             </Button>
@@ -350,40 +336,37 @@ export function RotatingCardsCarousel() {
               variant="outline"
               size="icon"
               onClick={handleNext}
-              className="rounded-full h-9 w-9 active:scale-95 transition-transform"
-              aria-label="Next card"
+              className="rounded-full h-11 w-11 sm:h-10 sm:w-10"
+              aria-label="Next station profile"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
 
           {/* Navigation Dots Indicator */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-muted/40 border border-border/40">
+          <div className="flex items-center gap-2 px-3 py-2 rounded-full bg-muted border border-border">
             {cards.map((card, i) => (
               <button
                 key={card.id}
+                type="button"
                 onClick={() => handleCardClick(i)}
                 className={cn(
-                  'h-2 rounded-full transition-all duration-300',
+                  'h-2.5 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   i === activeIndex
-                    ? 'w-6 bg-primary shadow-sm shadow-primary/30'
-                    : 'w-2 bg-muted-foreground/30 hover:bg-muted-foreground/60'
+                    ? 'w-6 bg-primary'
+                    : 'w-2.5 bg-muted-foreground/40 hover:bg-muted-foreground/70'
                 )}
-                aria-label={`Jump to card ${i + 1}: ${card.tag}`}
+                aria-label={`Select card ${i + 1}: ${card.tag}`}
               />
             ))}
           </div>
 
-          {/* Active Card Label */}
-          <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="font-semibold text-foreground">
-              {activeIndex + 1}
-            </span>
+          {/* Active Card Counter */}
+          <div className="hidden sm:flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+            <span className="font-semibold text-foreground">{activeIndex + 1}</span>
             <span>/</span>
             <span>{count}</span>
-            <span className="ml-1.5 text-[11px] font-medium text-primary">
-              ({cards[activeIndex]?.tag})
-            </span>
+            <span className="font-medium text-foreground">({cards[activeIndex]?.tag})</span>
           </div>
         </div>
       </div>

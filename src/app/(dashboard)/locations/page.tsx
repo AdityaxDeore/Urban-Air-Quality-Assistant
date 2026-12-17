@@ -37,8 +37,8 @@ export default async function LocationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Location Intelligence"
-        description="Discover nearby monitoring stations, inspect sensor metadata, and benchmark urban air quality across India."
+        title="Monitoring Stations"
+        description="Find nearby CPCB monitoring stations, inspect coordinates, and compare cities side by side."
         breadcrumb={
           <Breadcrumbs
             items={[

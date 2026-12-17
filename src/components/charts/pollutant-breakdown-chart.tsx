@@ -14,6 +14,8 @@ import {
 import { cn } from '@/lib/utils';
 import type { HistoricalDataPoint, PollutantType } from '@/features/air-quality/types';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Layers } from 'lucide-react';
 
 export interface PollutantBreakdownChartProps {
   data: HistoricalDataPoint[];
@@ -120,39 +122,60 @@ export function PollutantBreakdownChart({
     );
   }
 
+  if (!data || data.length === 0) {
+    return (
+      <div
+        style={{ minHeight: height }}
+        className={cn('w-full rounded-lg border border-dashed border-border flex items-center justify-center p-6', className)}
+      >
+        <EmptyState
+          title="No Pollutant History"
+          description="No historical concentration curves were recorded for this window."
+          icon={Layers}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className={cn('w-full flex flex-col space-y-3', className)}>
+    <div className={cn('w-full flex flex-col space-y-4', className)}>
       {/* Pollutant Toggles */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-muted-foreground mr-1 font-medium">Pollutants:</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground font-medium">Pollutants:</span>
           {POLLUTANTS.map((p) => {
             const isActive = activePollutants.has(p.key);
             return (
               <button
                 key={p.key}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => togglePollutant(p.key)}
                 className={cn(
-                  'px-2.5 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 border',
+                  'px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-medium transition-colors flex items-center gap-2 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isActive
-                    ? 'border-transparent text-white shadow-sm'
-                    : 'border-border/60 text-muted-foreground hover:bg-accent/40 bg-card/60'
+                    ? 'bg-secondary text-foreground border-primary font-semibold'
+                    : 'border-border text-muted-foreground hover:bg-muted/50 bg-card'
                 )}
-                style={isActive ? { backgroundColor: p.color } : undefined}
               >
+                <span
+                  className="h-2.5 w-2.5 rounded-full inline-block shrink-0"
+                  style={{ backgroundColor: p.color }}
+                  aria-hidden="true"
+                />
                 <span>{p.label}</span>
-                <span className="text-[10px] opacity-80">({p.unit})</span>
+                <span className="text-[11px] text-muted-foreground">({p.unit})</span>
               </button>
             );
           })}
         </div>
 
         <Button
+          type="button"
           variant="outline"
           size="sm"
           onClick={() => setShowNaaqs((prev) => !prev)}
-          className={cn('h-7 text-xs border-dashed', showNaaqs && 'bg-accent/40 border-primary/40')}
+          className={cn('h-9 text-xs', showNaaqs && 'bg-secondary')}
         >
           {showNaaqs ? 'Hide NAAQS Limits' : 'Show NAAQS Limits'}
         </Button>

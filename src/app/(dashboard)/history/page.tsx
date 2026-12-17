@@ -64,8 +64,8 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Historical Analysis & Trends"
-        description="Diurnal air pollution progression, NAAQS threshold compliance, and historical environmental trends."
+        title="Historical Trends"
+        description="Diurnal pollution cycles, NAAQS guideline compliance, and multi-city AQI trajectories."
         breadcrumb={
           <Breadcrumbs
             items={[

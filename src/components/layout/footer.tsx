@@ -23,9 +23,9 @@ export function Footer({ className }: FooterProps) {
       )}
       role="contentinfo"
     >
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 pt-14 sm:pt-16 pb-0">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-0">
         {/* Upper Navigation & Branding Row */}
-        <div className="flex flex-col lg:flex-row justify-between gap-12 lg:gap-16">
+        <div className="flex flex-col lg:flex-row justify-between gap-8 lg:gap-12">
           {/* Brand & Copyright */}
           <div className="space-y-3 max-w-sm">
             <Link

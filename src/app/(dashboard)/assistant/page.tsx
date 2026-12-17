@@ -82,8 +82,8 @@ export default async function AssistantPage({ searchParams }: AssistantPageProps
   return (
     <div className="space-y-6">
       <PageHeader
-        title="AI Environmental Assistant"
-        description="Interact with an environmental intelligence agent strictly grounded in verified CPCB CAAQMS sensor observations."
+        title="AI Assistant"
+        description="Ask questions about air quality, pollutant risks, and precautions grounded in CPCB sensor observations."
         breadcrumb={
           <Breadcrumbs
             items={[

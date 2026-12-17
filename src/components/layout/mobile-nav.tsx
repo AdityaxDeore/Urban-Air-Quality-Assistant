@@ -47,7 +47,7 @@ export function MobileNav() {
               <Link
                 href={item.href}
                 className={cn(
-                  'flex flex-col items-center gap-0.5 px-2 py-1.5 text-xs font-medium transition-colors',
+                  'flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-xs font-medium transition-colors',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-md',
                   active
                     ? 'text-primary'

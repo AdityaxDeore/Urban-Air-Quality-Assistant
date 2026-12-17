@@ -46,14 +46,14 @@ export function CitySelectorMenu({ className }: { className?: string }) {
           variant="outline"
           size="sm"
           className={cn(
-            'group gap-1.5 transition-all duration-200 hover:border-primary/50 active:scale-95',
+            'group h-10 min-h-[44px] sm:min-h-0 gap-2 px-3',
             className
           )}
           aria-label={`Select city. Current city: ${activeCityName}`}
         >
-          <MapPin className="h-4 w-4 text-primary shrink-0 animate-pulse" aria-hidden="true" />
+          <MapPin className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
           <span className="font-semibold text-xs sm:text-sm">{activeCityName}</span>
-          <ChevronDown className="h-3 w-3 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56 p-1.5 shadow-xl border-border/80">

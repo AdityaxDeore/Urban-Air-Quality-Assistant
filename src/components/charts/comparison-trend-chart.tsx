@@ -13,7 +13,9 @@ import {
 } from 'recharts';
 import { cn } from '@/lib/utils';
 import type { HistoricalDataPoint } from '@/features/air-quality/types';
-import { formatAqiValue, getAqiCategory } from '@/lib/formatters';
+import { formatAqiValue, getAqiCategory, getAqiBadgeStyle } from '@/lib/formatters';
+import { EmptyState } from '@/components/ui/empty-state';
+import { TrendingUp } from 'lucide-react';
 
 export interface ComparisonSeries {
   location: string;
@@ -65,8 +67,8 @@ function CustomComparisonTooltip({ active, payload, label }: CustomTooltipProps)
                 </span>
                 {cat && (
                   <span
-                    className="px-1 py-0.2 rounded text-[9px] font-medium text-white"
-                    style={{ backgroundColor: cat.color }}
+                    className="px-2 py-0.5 rounded text-[10px] font-semibold"
+                    style={getAqiBadgeStyle(cat.key)}
                   >
                     {cat.label}
                   </span>
@@ -126,13 +128,17 @@ export function ComparisonTrendChart({
     );
   }
 
-  if (series.length === 0) {
+  if (series.length === 0 || mergedData.length === 0) {
     return (
       <div
-        style={{ height }}
-        className={cn('w-full rounded-xl bg-card/20 border border-dashed border-border flex items-center justify-center text-sm text-muted-foreground', className)}
+        style={{ minHeight: height }}
+        className={cn('w-full rounded-lg bg-card border border-dashed border-border flex items-center justify-center p-6', className)}
       >
-        Select locations to generate comparative trend line.
+        <EmptyState
+          title="No Comparison Data"
+          description="Select at least two cities with recorded measurements to view comparative AQI trajectories."
+          icon={TrendingUp}
+        />
       </div>
     );
   }

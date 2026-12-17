@@ -11,30 +11,30 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // AQI Category Colors (CPCB Standard)
+        // AQI Category Colors (CPCB Standard, tuned for WCAG AA >= 4.5:1 contrast)
         aqi: {
           good: {
-            DEFAULT: '#55a84f',
+            DEFAULT: '#15803d',
             foreground: '#ffffff',
           },
           satisfactory: {
-            DEFAULT: '#a3c853',
-            foreground: '#000000',
+            DEFAULT: '#84cc16',
+            foreground: '#0f172a',
           },
           moderate: {
-            DEFAULT: '#fff833',
-            foreground: '#000000',
+            DEFAULT: '#facc15',
+            foreground: '#0f172a',
           },
           poor: {
-            DEFAULT: '#f29c33',
-            foreground: '#000000',
+            DEFAULT: '#fb923c',
+            foreground: '#0f172a',
           },
           veryPoor: {
-            DEFAULT: '#e93f33',
+            DEFAULT: '#dc2626',
             foreground: '#ffffff',
           },
           severe: {
-            DEFAULT: '#af2d24',
+            DEFAULT: '#991b1b',
             foreground: '#ffffff',
           },
         },

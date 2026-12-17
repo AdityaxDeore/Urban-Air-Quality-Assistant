@@ -6,36 +6,47 @@
   :root {
     --font-geist-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-geist-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+
+    /* Strict spacing scale tokens */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
+
+    /* Clean light neutral palette & single brand primary (WCAG AA >= 4.5:1) */
+    --background: 210 20% 99%;
+    --foreground: 222.2 47.4% 11.2%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 222.2 47.4% 11.2%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --primary: 221.2 83.2% 48%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 25% 95%;
     --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
+    --muted: 210 25% 95%;
+    --muted-foreground: 215.4 20% 38%;
+    --accent: 210 25% 94%;
     --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
+    --destructive: 0 74% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214.3 24% 86%;
+    --input: 214.3 24% 82%;
+    --ring: 221.2 83.2% 48%;
     --radius: 0.5rem;
 
-    /* Success / Warning / Info semantic colors */
-    --success: 142.1 76.2% 36.3%;
-    --success-foreground: 355.7 100% 97.3%;
-    --warning: 32.1 94.6% 43.7%;
-    --warning-foreground: 26 83.3% 14.1%;
-    --info: 221.2 83.2% 53.3%;
-    --info-foreground: 210 40% 98%;
+    /* Semantic status colors (WCAG AA compliant) */
+    --success: 142.1 76.2% 30%;
+    --success-foreground: 0 0% 100%;
+    --warning: 32.1 94.6% 36%;
+    --warning-foreground: 0 0% 100%;
+    --info: 221.2 83.2% 48%;
+    --info-foreground: 0 0% 100%;
 
-    /* Sidebar design tokens */
+    /* Layout tokens */
     --sidebar-width: 16rem;
     --sidebar-collapsed-width: 4rem;
     --header-height: 3.5rem;
@@ -43,29 +54,29 @@
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
+    --background: 222.2 47% 7%;
     --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
+    --card: 222.2 44% 9.5%;
     --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
+    --popover: 222.2 44% 9.5%;
     --popover-foreground: 210 40% 98%;
     --primary: 217.2 91.2% 59.8%;
     --primary-foreground: 222.2 47.4% 11.2%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
+    --muted: 217.2 32.6% 15.5%;
+    --muted-foreground: 215 20.2% 68%;
+    --accent: 217.2 32.6% 19%;
     --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 217.2 28% 21%;
+    --input: 217.2 28% 24%;
+    --ring: 217.2 91.2% 59.8%;
 
-    --success: 142.1 70.6% 45.3%;
+    --success: 142.1 70.6% 42%;
     --success-foreground: 144.9 80.4% 10%;
-    --warning: 32.1 94.6% 43.7%;
+    --warning: 38 92% 50%;
     --warning-foreground: 26 83.3% 14.1%;
     --info: 217.2 91.2% 59.8%;
     --info-foreground: 222.2 47.4% 11.2%;
@@ -179,20 +190,14 @@
                 box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  /* Smooth hover elevation for cards and interactive components */
+  /* Subtle calm border transition for interactive cards */
   .interactive-hover {
-    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-                box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-                border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+                background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .interactive-hover:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.08);
-  }
-
-  .dark .interactive-hover:hover {
-    box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.4);
+    border-color: hsl(var(--primary) / 0.4);
   }
 
   /* Smooth button active spring */

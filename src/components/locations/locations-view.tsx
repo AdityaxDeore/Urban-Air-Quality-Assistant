@@ -5,6 +5,8 @@ import Link from 'next/link';
 import {
   AlertCircle,
   ArrowRight,
+  BarChart3,
+  Check,
   Compass,
   Download,
   ExternalLink,
@@ -13,6 +15,7 @@ import {
   Loader2,
   Map,
   MapPin,
+  MoreHorizontal,
   Navigation,
   Scale,
   Search,
@@ -20,10 +23,20 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { formatAqiValue, getAqiCategory } from '@/lib/formatters';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { formatAqiValue, getAqiCategory, getAqiBadgeVariant } from '@/lib/formatters';
 import type { LocationComparisonDto, MonitoringStationDto } from '@/features/air-quality/types';
 import { cn } from '@/lib/utils';
 import { StationMap } from './station-map';
@@ -47,6 +60,7 @@ export function LocationsView({
   const [searchQuery, setSearchQuery] = React.useState('');
   const [stations, setStations] = React.useState<StationWithDistance[]>(initialStations);
   const [isSearching, setIsSearching] = React.useState(false);
+  const [searchError, setSearchError] = React.useState<string | null>(null);
 
   // Geolocation state
   const [geoStatus, setGeoStatus] = React.useState<
@@ -66,6 +80,7 @@ export function LocationsView({
   ]);
   const [comparisonData, setComparisonData] = React.useState<LocationComparisonDto>(initialComparison);
   const [isComparing, setIsComparing] = React.useState(false);
+  const [comparisonError, setComparisonError] = React.useState<string | null>(null);
 
   // Export comparison matrix as RFC 4180 CSV
   const handleExportComparisonCsv = React.useCallback(() => {
@@ -118,7 +133,7 @@ export function LocationsView({
   const handleFindNearbyStations = () => {
     if (!navigator.geolocation) {
       setGeoStatus('unsupported');
-      setGeoErrorMsg('Geolocation is not supported by your browser.');
+      setGeoErrorMsg('Device geolocation is unavailable in this browser. Search for your city below instead.');
       return;
     }
 
@@ -134,14 +149,16 @@ export function LocationsView({
 
         try {
           setIsSearching(true);
+          setSearchError(null);
           const res = await fetch(`/api/v1/locations/search?lat=${lat}&lon=${lon}&maxDistanceKm=250`);
-          if (res.ok) {
-            const json = await res.json();
-            const results = json.data?.results ?? (Array.isArray(json) ? json : []);
-            setStations(results);
+          if (!res.ok) {
+            throw new Error('Could not load nearby monitoring stations.');
           }
+          const json = await res.json();
+          const results = json.data?.results ?? (Array.isArray(json) ? json : []);
+          setStations(results);
         } catch (err) {
-          console.error('Failed to discover nearby stations:', err);
+          setSearchError(err instanceof Error ? err.message : 'Unable to fetch nearby stations.');
         } finally {
           setIsSearching(false);
         }
@@ -150,11 +167,11 @@ export function LocationsView({
         if (error.code === error.PERMISSION_DENIED) {
           setGeoStatus('denied');
           setGeoErrorMsg(
-            'Location permission was declined. You can still search for your city or locality below.'
+            'Location permission was declined. Enable location permissions in your browser settings or search manually below.'
           );
         } else {
           setGeoStatus('error');
-          setGeoErrorMsg('Unable to retrieve location coordinates. Please try searching by city name.');
+          setGeoErrorMsg('Could not detect your coordinates right now. Please search by city or station name.');
         }
       },
       { timeout: 10000, enableHighAccuracy: false }
@@ -162,11 +179,9 @@ export function LocationsView({
   };
 
   // Search input change handler
-  const handleSearchChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const q = e.target.value;
-    setSearchQuery(q);
+  const runSearch = async (q: string) => {
+    setSearchError(null);
 
-    // If query cleared and user has coords, reset to nearby stations
     if (!q.trim()) {
       if (userCoords) {
         setIsSearching(true);
@@ -179,6 +194,8 @@ export function LocationsView({
             const results = json.data?.results ?? (Array.isArray(json) ? json : []);
             setStations(results);
           }
+        } catch {
+          setSearchError('Unable to refresh nearby stations. Showing initial list.');
         } finally {
           setIsSearching(false);
         }
@@ -188,36 +205,52 @@ export function LocationsView({
       return;
     }
 
-    // Debounced search query
     setIsSearching(true);
     try {
       const url = userCoords
         ? `/api/v1/locations/search?q=${encodeURIComponent(q)}&lat=${userCoords.lat}&lon=${userCoords.lon}`
         : `/api/v1/locations/search?q=${encodeURIComponent(q)}`;
       const res = await fetch(url);
-      if (res.ok) {
-        const json = await res.json();
-        const results = json.data?.results ?? (Array.isArray(json) ? json : []);
-        setStations(results);
+      if (!res.ok) {
+        throw new Error('Station search failed. Please check your search term and try again.');
       }
+      const json = await res.json();
+      const results = json.data?.results ?? (Array.isArray(json) ? json : []);
+      setStations(results);
     } catch (err) {
-      console.error('Search failed:', err);
+      setSearchError(
+        err instanceof Error ? err.message : 'Unable to search stations right now. Please try again.'
+      );
     } finally {
       setIsSearching(false);
     }
   };
 
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const q = e.target.value;
+    setSearchQuery(q);
+    void runSearch(q);
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    void runSearch('');
+  };
+
   // Toggle city in comparison selection
   const handleToggleComparisonCity = async (cityName: string) => {
+    setComparisonError(null);
     let nextCities: string[];
     if (selectedComparisonCities.includes(cityName)) {
       if (selectedComparisonCities.length <= 2) {
-        return; // require at least 2 cities
+        setComparisonError('Select at least 2 cities to compare side by side.');
+        return;
       }
       nextCities = selectedComparisonCities.filter((c) => c !== cityName);
     } else {
       if (selectedComparisonCities.length >= 5) {
-        return; // max 5 cities
+        setComparisonError('You can compare up to 5 cities at a time. Deselect a city first.');
+        return;
       }
       nextCities = [...selectedComparisonCities, cityName];
     }
@@ -226,14 +259,17 @@ export function LocationsView({
     setIsComparing(true);
     try {
       const res = await fetch(`/api/v1/air-quality/compare?cities=${encodeURIComponent(nextCities.join(','))}`);
-      if (res.ok) {
-        const json = await res.json();
-        if (json.data) {
-          setComparisonData(json.data);
-        }
+      if (!res.ok) {
+        throw new Error('Failed to load comparison matrix. Please try again.');
+      }
+      const json = await res.json();
+      if (json.data) {
+        setComparisonData(json.data);
       }
     } catch (err) {
-      console.error('Comparison fetch failed:', err);
+      setComparisonError(
+        err instanceof Error ? err.message : 'Could not update comparison data. Please retry.'
+      );
     } finally {
       setIsComparing(false);
     }
@@ -241,60 +277,75 @@ export function LocationsView({
 
   return (
     <div className="space-y-6">
-      {/* Geolocation Notice Banner if denied or error */}
-      {geoStatus === 'denied' && (
-        <div className="flex items-center gap-3 p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 text-xs">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <div className="flex-1">
-            <strong>Location access denied:</strong> {geoErrorMsg}
+      {/* Actionable Geolocation Warning Banner */}
+      {(geoStatus === 'denied' || geoStatus === 'error' || geoStatus === 'unsupported') && geoErrorMsg && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/30 text-amber-950 dark:text-amber-200 text-xs text-left"
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+            <div>
+              <strong className="font-semibold">Location notice:</strong> {geoErrorMsg}
+            </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setGeoStatus('idle')}
-            className="h-7 text-xs text-amber-500 hover:text-amber-400"
-          >
-            Dismiss
-          </Button>
+          <div className="flex items-center gap-2 shrink-0">
+            {geoStatus !== 'unsupported' && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleFindNearbyStations}
+                className="h-9 min-h-[44px] sm:min-h-0 text-xs"
+              >
+                Try Again
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setGeoStatus('idle')}
+              className="h-9 min-h-[44px] sm:min-h-0 text-xs"
+            >
+              Dismiss
+            </Button>
+          </div>
         </div>
       )}
 
-      {/* Main Tabs */}
+      {/* Main Tabs + Single Primary CTA */}
       <Tabs defaultValue="directory" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <TabsList className="grid w-full grid-cols-2 max-w-xs">
-            <TabsTrigger value="directory" className="text-xs gap-1.5">
-              <Compass className="h-3.5 w-3.5" />
-              Station Directory
+          <TabsList className="grid w-full sm:w-auto grid-cols-2">
+            <TabsTrigger value="directory" className="min-h-[40px] px-4 text-xs gap-2">
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Station Directory</span>
             </TabsTrigger>
-            <TabsTrigger value="compare" className="text-xs gap-1.5">
-              <Scale className="h-3.5 w-3.5" />
-              Compare Metros
+            <TabsTrigger value="compare" className="min-h-[40px] px-4 text-xs gap-2">
+              <Scale className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Compare Metros</span>
             </TabsTrigger>
           </TabsList>
 
-          {/* Use My Location Trigger */}
+          {/* Single Primary Brand-Filled Action */}
           <Button
-            variant={geoStatus === 'granted' ? 'secondary' : 'outline'}
-            size="sm"
+            type="button"
+            variant="default"
+            size="default"
             onClick={handleFindNearbyStations}
             disabled={geoStatus === 'locating'}
-            className="gap-2 text-xs border-primary/40 h-9"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-0 gap-2"
           >
             {geoStatus === 'locating' ? (
               <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                <span>Locating nearest stations...</span>
-              </>
-            ) : geoStatus === 'granted' ? (
-              <>
-                <Navigation className="h-3.5 w-3.5 text-primary fill-primary" />
-                <span>Nearby Stations Active</span>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Finding Nearby Stations...</span>
               </>
             ) : (
               <>
-                <Navigation className="h-3.5 w-3.5 text-primary" />
-                <span>Find Stations Near Me</span>
+                <Navigation className="h-4 w-4" aria-hidden="true" />
+                <span>{geoStatus === 'granted' ? 'Refresh Nearby Stations' : 'Find Nearby Stations'}</span>
               </>
             )}
           </Button>
@@ -302,32 +353,61 @@ export function LocationsView({
 
         {/* Tab 1: Station Directory & Search */}
         <TabsContent value="directory" className="space-y-6">
-          {/* Search Card */}
+          {/* Search Input Card */}
           <Card>
-            <CardContent className="pt-6">
-              <div className="relative">
-                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  type="search"
-                  value={searchQuery}
-                  onChange={handleSearchChange}
-                  placeholder="Search stations, cities (Delhi, Mumbai, Bengaluru...), or state..."
-                  className="pl-10 pr-10 text-sm h-11"
-                  aria-label="Search locations and stations"
-                />
-                {isSearching && (
-                  <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+            <CardContent className="p-4 sm:p-6 space-y-3">
+              <div className="space-y-2 text-left">
+                <Label htmlFor="station-search" className="text-xs font-medium text-foreground">
+                  Search Stations or Cities
+                </Label>
+                <div className="relative flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      id="station-search"
+                      type="search"
+                      value={searchQuery}
+                      onChange={handleSearchChange}
+                      placeholder="Type a city (Delhi, Mumbai, Bengaluru), station name, or state..."
+                      className="pl-9 pr-10 h-11 sm:h-10 text-sm"
+                      aria-invalid={Boolean(searchError)}
+                      aria-describedby={searchError ? 'station-search-error' : 'station-search-help'}
+                    />
+                    {isSearching && (
+                      <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-hidden="true" />
+                    )}
+                  </div>
+                  {searchQuery && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleClearSearch}
+                      className="h-11 sm:h-10 px-3 shrink-0"
+                    >
+                      Clear Filter
+                    </Button>
+                  )}
+                </div>
+                {searchError ? (
+                  <p id="station-search-error" role="alert" className="text-xs text-destructive text-left">
+                    {searchError}
+                  </p>
+                ) : (
+                  <p id="station-search-help" className="text-xs text-muted-foreground text-left">
+                    Showing official CPCB Continuous Ambient Air Quality Monitoring Stations.
+                  </p>
                 )}
               </div>
 
               {geoStatus === 'granted' && userCoords && (
-                <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground bg-primary/5 p-2 rounded-lg border border-primary/20">
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-primary" />
-                    Sorted by geodesic distance from your device ({userCoords.lat.toFixed(3)}°N,{' '}
-                    {userCoords.lon.toFixed(3)}°E)
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground bg-muted p-3 rounded-lg border border-border">
+                  <span className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                    <span>
+                      Sorted by distance from your location ({userCoords.lat.toFixed(3)}°N, {userCoords.lon.toFixed(3)}°E)
+                    </span>
                   </span>
-                  <span className="text-[11px] opacity-80">CPCB CAAQMS Station Grid</span>
+                  <span className="text-xs text-muted-foreground">Haversine Distance</span>
                 </div>
               )}
             </CardContent>
@@ -335,35 +415,34 @@ export function LocationsView({
 
           {/* Featured Cities Section */}
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <span>Monitored Indian Metros</span>
-            </h3>
-            <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            <h2 className="text-sm font-semibold text-foreground text-left">
+              Monitored Metros ({featuredCities.length})
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {featuredCities.map((city) => (
                 <Link
                   key={city.name}
                   href={`/dashboard?city=${encodeURIComponent(city.name)}`}
-                  className="group block"
+                  className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
                 >
-                  <Card className="transition-all hover:border-primary/50 hover:shadow-md bg-card/60 interactive-hover h-full">
-                    <CardHeader className="p-3.5 pb-2">
-                      <div className="flex items-center justify-between">
-                        <CardTitle className="text-sm font-semibold group-hover:text-primary transition-colors">
+                  <Card className="interactive-hover h-full">
+                    <CardHeader className="p-4 pb-2 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <CardTitle className="text-sm font-semibold group-hover:text-primary transition-colors text-left">
                           {city.name}
                         </CardTitle>
-                        <Badge variant="secondary" className="text-[10px] font-mono">
-                          {city.stationCount} {city.stationCount === 1 ? 'Station' : 'Stations'}
+                        <Badge variant="secondary" className="text-xs font-mono shrink-0">
+                          {city.stationCount}
                         </Badge>
                       </div>
-                      <CardDescription className="text-xs text-muted-foreground">
+                      <CardDescription className="text-xs text-left">
                         {city.state}
                       </CardDescription>
                     </CardHeader>
-                    <CardContent className="p-3.5 pt-0">
-                      <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/40">
+                    <CardContent className="p-4 pt-2">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border">
                         <span>View Live AQI</span>
-                        <ArrowRight className="h-3.5 w-3.5 text-primary group-hover:translate-x-0.5 transition-transform" />
+                        <ArrowRight className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
                       </div>
                     </CardContent>
                   </Card>
@@ -373,39 +452,45 @@ export function LocationsView({
           </div>
 
           {/* Station Results Section (Grid vs Map) */}
-          <div className="space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-primary" />
-                <span>Monitoring Stations ({stations.length})</span>
-              </h3>
-              <div className="flex items-center gap-2">
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-foreground flex items-center gap-2 text-left">
+                <MapPin className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                <span>Stations ({stations.length})</span>
+              </h2>
+              <div className="flex items-center gap-3">
                 {searchQuery && (
-                  <span className="text-xs text-muted-foreground mr-2">
-                    Filtering for &quot;{searchQuery}&quot;
+                  <span className="text-xs text-muted-foreground">
+                    Filter: &quot;{searchQuery}&quot;
                   </span>
                 )}
                 {/* View Mode Toggle: Grid vs Geo Map */}
-                <div className="inline-flex rounded-lg border border-border/60 p-0.5 bg-muted/40">
+                <div className="inline-flex rounded-lg border border-border p-1 bg-muted">
                   <Button
                     type="button"
                     variant={directoryViewMode === 'grid' ? 'secondary' : 'ghost'}
                     size="sm"
                     onClick={() => setDirectoryViewMode('grid')}
-                    className="h-7 text-xs px-2.5 gap-1.5"
+                    className={cn(
+                      'h-8 min-h-[36px] text-xs px-3 gap-1.5',
+                      directoryViewMode === 'grid' && 'bg-background text-foreground shadow-sm'
+                    )}
                   >
-                    <Grid className="h-3 w-3" />
-                    <span>Grid</span>
+                    <Grid className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>List</span>
                   </Button>
                   <Button
                     type="button"
                     variant={directoryViewMode === 'map' ? 'secondary' : 'ghost'}
                     size="sm"
                     onClick={() => setDirectoryViewMode('map')}
-                    className="h-7 text-xs px-2.5 gap-1.5"
+                    className={cn(
+                      'h-8 min-h-[36px] text-xs px-3 gap-1.5',
+                      directoryViewMode === 'map' && 'bg-background text-foreground shadow-sm'
+                    )}
                   >
-                    <Map className="h-3 w-3" />
-                    <span>Geo Map</span>
+                    <Map className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Map</span>
                   </Button>
                 </div>
               </div>
@@ -418,59 +503,86 @@ export function LocationsView({
                 selectedCity={searchQuery || undefined}
               />
             ) : stations.length === 0 ? (
-              <Card className="p-8 text-center text-muted-foreground text-xs">
-                No monitoring stations found matching your search. Try searching for a major city name.
+              <Card>
+                <CardContent className="p-6">
+                  <EmptyState
+                    title="No Monitoring Stations Found"
+                    description={
+                      searchQuery
+                        ? `No monitoring stations matched "${searchQuery}". Try another city name or clear your filter.`
+                        : 'No monitoring stations are currently available.'
+                    }
+                    icon={Search}
+                    action={
+                      searchQuery ? (
+                        <Button type="button" variant="outline" onClick={handleClearSearch} className="min-h-[44px] sm:min-h-0">
+                          Clear Search Filter
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {stations.map((st) => (
-                  <Card key={st.stationCode} className="flex flex-col justify-between bg-card/50 hover:border-primary/40 transition-colors">
-                    <CardHeader className="p-4 pb-2">
+                  <Card key={st.stationCode} className="flex flex-col justify-between interactive-hover">
+                    <CardHeader className="p-4 pb-2 space-y-1 text-left">
                       <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <CardTitle className="text-sm font-semibold leading-tight line-clamp-1">
+                        <div className="min-w-0">
+                          <CardTitle className="text-sm font-semibold leading-tight truncate">
                             {st.name}
                           </CardTitle>
-                          <CardDescription className="text-xs mt-0.5">
+                          <CardDescription className="text-xs mt-1">
                             {st.city}, {st.state}
                           </CardDescription>
                         </div>
                         {st.distanceFormatted && (
-                          <Badge variant="outline" className="text-[10px] font-mono border-primary/40 text-primary shrink-0">
+                          <Badge variant="outline" className="text-xs font-mono shrink-0">
                             {st.distanceFormatted}
                           </Badge>
                         )}
                       </div>
                     </CardHeader>
 
-                    <CardContent className="p-4 pt-0 space-y-3">
-                      <div className="text-[11px] text-muted-foreground font-mono space-y-0.5 bg-muted/40 p-2 rounded">
-                        <div>Code: <strong className="text-foreground">{st.stationCode}</strong></div>
+                    <CardContent className="p-4 pt-2 space-y-3">
+                      <div className="text-xs text-muted-foreground font-mono space-y-1 bg-muted p-3 rounded-lg border border-border text-left">
+                        <div>
+                          Code: <strong className="text-foreground">{st.stationCode}</strong>
+                        </div>
                         {st.latitude !== null && st.longitude !== null && (
                           <div>
                             Coords: {st.latitude.toFixed(4)}°N, {st.longitude.toFixed(4)}°E
                           </div>
                         )}
-                        <div>Source: CPCB / CAAQMS</div>
                       </div>
 
                       <div className="flex items-center gap-2 pt-1">
-                        <Link
-                          href={`/dashboard?city=${encodeURIComponent(st.city)}&station=${encodeURIComponent(st.stationCode)}`}
-                          className="flex-1"
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="sm"
+                          className="flex-1 h-9 min-h-[44px] sm:min-h-0 text-xs gap-1"
                         >
-                          <Button variant="default" size="sm" className="w-full h-8 text-xs gap-1.5">
-                            <span>Open in Dashboard</span>
-                            <ExternalLink className="h-3 w-3" />
-                          </Button>
-                        </Link>
-                        <Link
-                          href={`/history?city=${encodeURIComponent(st.city)}&station=${encodeURIComponent(st.stationCode)}`}
+                          <Link
+                            href={`/dashboard?city=${encodeURIComponent(st.city)}&station=${encodeURIComponent(st.stationCode)}`}
+                          >
+                            <span>View Station</span>
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </Button>
+                        <Button
+                          asChild
+                          variant="ghost"
+                          size="sm"
+                          className="h-9 min-h-[44px] sm:min-h-0 text-xs px-3"
                         >
-                          <Button variant="outline" size="sm" className="h-8 text-xs px-2.5">
+                          <Link
+                            href={`/history?city=${encodeURIComponent(st.city)}&station=${encodeURIComponent(st.stationCode)}`}
+                          >
                             History
-                          </Button>
-                        </Link>
+                          </Link>
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -483,64 +595,87 @@ export function LocationsView({
         {/* Tab 2: Multi-City Comparison Workbench */}
         <TabsContent value="compare" className="space-y-6">
           <Card>
-            <CardHeader>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Scale className="h-4 w-4 text-primary" />
-                    <span>Multi-City Air Quality Comparison Matrix</span>
+            <CardHeader className="p-4 sm:p-6 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1 text-left">
+                  <CardTitle className="text-base font-semibold flex items-center gap-2">
+                    <Scale className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                    <span>City Comparison</span>
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    Select 2 to 5 Indian cities to benchmark current environmental conditions and health advisories.
+                    Select 2 to 5 Indian cities to compare current AQI and pollutant concentrations.
                   </CardDescription>
                 </div>
+
                 <div className="flex flex-wrap items-center gap-2">
                   {isComparing && (
                     <Badge variant="outline" className="gap-1.5 text-xs">
-                      <Loader2 className="h-3 w-3 animate-spin text-primary" />
-                      Updating matrix...
+                      <Loader2 className="h-3 w-3 animate-spin text-primary" aria-hidden="true" />
+                      <span>Updating...</span>
                     </Badge>
                   )}
-                  {/* Export CSV Button */}
                   <Button
+                    type="button"
                     variant="outline"
-                    size="sm"
+                    size="default"
                     onClick={handleExportComparisonCsv}
-                    className="h-8 text-xs gap-1.5 border-border/60"
-                    title="Download comparison table as RFC 4180 CSV"
+                    className="h-10 min-h-[44px] sm:min-h-0 gap-2"
                   >
-                    <Download className="h-3.5 w-3.5" />
+                    <Download className="h-4 w-4" aria-hidden="true" />
                     <span>Export CSV</span>
                   </Button>
 
-                  {/* Ask AI to Compare */}
-                  <Button
-                    asChild
-                    variant="secondary"
-                    size="sm"
-                    className="h-8 text-xs gap-1.5 shadow-sm bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
-                  >
-                    <Link
-                      href={`/assistant?city=${encodeURIComponent(
-                        comparisonData.locations[0]?.city || 'Delhi'
-                      )}&query=${encodeURIComponent(
-                        `How does ${selectedComparisonCities.join(' compare with ')} in air quality today?`
-                      )}`}
-                    >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>Ask AI</span>
-                    </Link>
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-10 w-10 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
+                        aria-label="More comparison options"
+                      >
+                        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56">
+                      <DropdownMenuLabel className="text-xs text-muted-foreground">
+                        Comparison Tools
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link
+                          href={`/assistant?city=${encodeURIComponent(
+                            comparisonData.locations[0]?.city || 'Delhi'
+                          )}&query=${encodeURIComponent(
+                            `How does ${selectedComparisonCities.join(' compare with ')} in air quality today?`
+                          )}`}
+                          className="flex items-center gap-2 cursor-pointer"
+                        >
+                          <Sparkles className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                          <span>Ask AI About Comparison</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link
+                          href={`/history?city=${encodeURIComponent(comparisonData.locations[0]?.city || 'Delhi')}`}
+                          className="flex items-center gap-2 cursor-pointer"
+                        >
+                          <BarChart3 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                          <span>View Historical Charts</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
             </CardHeader>
 
-            <CardContent className="space-y-6">
+            <CardContent className="p-4 sm:p-6 pt-0 space-y-6">
               {/* City Selection Pills */}
-              <div className="space-y-2">
-                <div className="text-xs font-medium text-muted-foreground">
-                  Select Metros (Pick 2 to 5):
-                </div>
+              <div className="space-y-2 text-left">
+                <span className="text-xs font-medium text-foreground block">
+                  Select Cities (2 to 5):
+                </span>
                 <div className="flex flex-wrap gap-2">
                   {featuredCities.map((city) => {
                     const isSelected = selectedComparisonCities.includes(city.name);
@@ -548,85 +683,85 @@ export function LocationsView({
                       <button
                         key={city.name}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => handleToggleComparisonCity(city.name)}
                         className={cn(
-                          'px-3 py-1.5 rounded-full text-xs font-medium transition-all border flex items-center gap-1.5',
+                          'px-3 py-2 min-h-[40px] rounded-lg text-xs font-medium transition-colors border inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                           isSelected
-                            ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                            : 'bg-card/70 border-border/70 text-muted-foreground hover:bg-accent/40'
+                            ? 'bg-secondary text-foreground border-primary font-semibold'
+                            : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
                         )}
                       >
+                        {isSelected && <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />}
                         <span>{city.name}</span>
-                        {isSelected && <span className="text-[10px] font-bold">✓</span>}
                       </button>
                     );
                   })}
                 </div>
+                {comparisonError && (
+                  <p role="alert" className="text-xs text-destructive text-left pt-1">
+                    {comparisonError}
+                  </p>
+                )}
               </div>
 
-              {/* Cleanest vs Most Polluted Callout Banners */}
+              {/* Cleanest vs Most Polluted Combined Strip */}
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-xs space-y-1">
-                  <div className="flex items-center gap-1.5 text-emerald-500 font-semibold">
-                    <Sparkles className="h-4 w-4" />
-                    <span>Cleanest Selected Metro</span>
-                  </div>
-                  <div className="text-base font-bold text-foreground">
+                <div className="p-4 rounded-lg border border-border bg-muted/40 text-left space-y-1">
+                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 block">
+                    Cleanest Selected City
+                  </span>
+                  <div className="text-lg font-bold text-foreground">
                     {comparisonData.lowestAqiCity || 'N/A'}
                   </div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     Station: {comparisonData.cleanestStation || 'N/A'}
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs space-y-1">
-                  <div className="flex items-center gap-1.5 text-rose-500 font-semibold">
-                    <AlertCircle className="h-4 w-4" />
-                    <span>Highest Pollution Exposure</span>
-                  </div>
-                  <div className="text-base font-bold text-foreground">
+                <div className="p-4 rounded-lg border border-border bg-muted/40 text-left space-y-1">
+                  <span className="text-xs font-semibold text-destructive block">
+                    Highest Exposure City
+                  </span>
+                  <div className="text-lg font-bold text-foreground">
                     {comparisonData.highestAqiCity || 'N/A'}
                   </div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     Station: {comparisonData.mostPollutedStation || 'N/A'}
                   </div>
                 </div>
               </div>
 
-              {/* Visual Side-by-Side AQI Level Bars */}
-              <div className="p-4 rounded-xl border border-border/60 bg-card/40 space-y-3">
+              {/* Relative Exposure Bars */}
+              <div className="p-4 rounded-lg border border-border bg-card space-y-3">
                 <div className="flex items-center justify-between text-xs font-semibold text-foreground">
-                  <span>Relative Exposure Benchmark (0 to 500 CPCB Scale)</span>
-                  <span className="text-[11px] text-muted-foreground font-normal">
-                    Real-time CAAQMS data
-                  </span>
+                  <span>Relative AQI Exposure (0–500 Scale)</span>
+                  <span className="text-xs text-muted-foreground font-normal">CPCB Standard</span>
                 </div>
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {comparisonData.locations.map((loc) => {
                     const cat = loc.aqi !== null ? getAqiCategory(loc.aqi) : null;
+                    const badgeVariant = (cat ? getAqiBadgeVariant(cat.key) : 'outline') as BadgeProps['variant'];
                     const pct = Math.min(100, Math.max(4, ((loc.aqi ?? 0) / 500) * 100));
                     return (
                       <div key={loc.city} className="space-y-1">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold text-foreground">{loc.city}</span>
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold">{formatAqiValue(loc.aqi)}</span>
+                            <span className="font-mono font-bold tabular-nums">{formatAqiValue(loc.aqi)}</span>
                             {cat && (
-                              <span
-                                className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-white"
-                                style={{ backgroundColor: cat.color }}
-                              >
+                              <Badge variant={badgeVariant} className="text-[11px] font-semibold">
                                 {cat.label}
-                              </span>
+                              </Badge>
                             )}
                           </div>
                         </div>
-                        <div className="h-2 w-full bg-muted/60 rounded-full overflow-hidden">
+                        <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                           <div
-                            className="h-full rounded-full transition-all duration-500"
+                            className="h-full rounded-full transition-all duration-300"
                             style={{
                               width: `${pct}%`,
-                              backgroundColor: cat?.color || '#3b82f6',
+                              backgroundColor: cat?.color || 'hsl(var(--primary))',
                             }}
                           />
                         </div>
@@ -636,10 +771,51 @@ export function LocationsView({
                 </div>
               </div>
 
-              {/* Side-by-Side Comparison Table */}
-              <div className="overflow-x-auto border border-border/60 rounded-xl">
+              {/* Mobile Stacked Comparison Cards (< md) */}
+              <div className="space-y-3 md:hidden">
+                {comparisonData.locations.map((loc) => {
+                  const cat = loc.aqi !== null ? getAqiCategory(loc.aqi) : null;
+                  const badgeVariant = (cat ? getAqiBadgeVariant(cat.key) : 'outline') as BadgeProps['variant'];
+                  return (
+                    <div key={`mob-${loc.city}`} className="rounded-lg border border-border bg-card p-4 space-y-3 text-left">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-sm font-bold text-foreground">{loc.city}</div>
+                          <div className="text-xs text-muted-foreground">{loc.stationName}</div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-lg font-mono font-bold">{formatAqiValue(loc.aqi)}</span>
+                          {cat && (
+                            <Badge variant={badgeVariant} className="text-xs">
+                              {cat.label}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border text-xs">
+                        <div>
+                          <span className="text-muted-foreground block">Dominant</span>
+                          <span className="font-semibold">{loc.dominantPollutant || 'N/A'}</span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground block">PM2.5</span>
+                          <span className="font-mono font-medium">{loc.pm25 !== null ? `${loc.pm25} µg/m³` : '—'}</span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground block">PM10</span>
+                          <span className="font-mono font-medium">{loc.pm10 !== null ? `${loc.pm10} µg/m³` : '—'}</span>
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">{loc.healthAdvisory}</p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Multi-Column Comparison Table (>= md) */}
+              <div className="hidden md:block overflow-x-auto border border-border rounded-lg">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-muted/60 text-muted-foreground font-semibold border-b border-border/60">
+                  <thead className="bg-muted text-muted-foreground font-semibold border-b border-border">
                     <tr>
                       <th className="p-3">City</th>
                       <th className="p-3">Monitoring Station</th>
@@ -648,29 +824,25 @@ export function LocationsView({
                       <th className="p-3 text-center">Dominant</th>
                       <th className="p-3 text-center">PM2.5 (µg/m³)</th>
                       <th className="p-3 text-center">PM10 (µg/m³)</th>
-                      <th className="p-3">Advisory Summary</th>
+                      <th className="p-3">Advisory</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border/40">
+                  <tbody className="divide-y divide-border">
                     {comparisonData.locations.map((loc) => {
                       const cat = loc.aqi !== null ? getAqiCategory(loc.aqi) : null;
+                      const badgeVariant = (cat ? getAqiBadgeVariant(cat.key) : 'outline') as BadgeProps['variant'];
                       return (
-                        <tr key={loc.city} className="hover:bg-muted/20">
-                          <td className="p-3 font-bold text-foreground">{loc.city}</td>
-                          <td className="p-3 text-muted-foreground text-[11px]">
-                            {loc.stationName}
-                          </td>
-                          <td className="p-3 text-center font-mono font-bold text-base">
+                        <tr key={loc.city} className="hover:bg-muted/40">
+                          <td className="p-3 font-semibold text-foreground">{loc.city}</td>
+                          <td className="p-3 text-muted-foreground">{loc.stationName}</td>
+                          <td className="p-3 text-center font-mono font-bold text-sm tabular-nums">
                             {formatAqiValue(loc.aqi)}
                           </td>
                           <td className="p-3 text-center">
                             {cat ? (
-                              <span
-                                className="px-2 py-0.5 rounded text-[10px] font-semibold text-white inline-block"
-                                style={{ backgroundColor: cat.color }}
-                              >
+                              <Badge variant={badgeVariant} className="text-xs font-semibold">
                                 {cat.label}
-                              </span>
+                              </Badge>
                             ) : (
                               'N/A'
                             )}
@@ -678,13 +850,13 @@ export function LocationsView({
                           <td className="p-3 text-center uppercase font-medium">
                             {loc.dominantPollutant || 'N/A'}
                           </td>
-                          <td className="p-3 text-center font-mono">
+                          <td className="p-3 text-center font-mono tabular-nums">
                             {loc.pm25 !== null ? loc.pm25 : '—'}
                           </td>
-                          <td className="p-3 text-center font-mono">
+                          <td className="p-3 text-center font-mono tabular-nums">
                             {loc.pm10 !== null ? loc.pm10 : '—'}
                           </td>
-                          <td className="p-3 text-muted-foreground text-[11px] max-w-xs truncate">
+                          <td className="p-3 text-muted-foreground max-w-xs truncate">
                             {loc.healthAdvisory}
                           </td>
                         </tr>
@@ -694,12 +866,11 @@ export function LocationsView({
                 </table>
               </div>
 
-              {/* Attribution and note */}
-              <div className="flex items-center gap-2 text-[11px] text-muted-foreground bg-card/40 p-3 rounded-lg border border-border/40">
-                <Info className="h-4 w-4 text-primary shrink-0" />
+              {/* Attribution note */}
+              <div className="flex items-start gap-2 text-xs text-muted-foreground bg-muted/40 p-3 rounded-lg border border-border text-left">
+                <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  All AQI and sub-index values are computed per CPCB National Air Quality Index methodology.
-                  Measurements are attributed to actual verified monitoring stations.
+                  All AQI and sub-index values follow the CPCB National Air Quality Index methodology and attribute readings to verified monitoring stations.
                 </span>
               </div>
             </CardContent>

@@ -76,12 +76,12 @@ export function AppShell({ children }: AppShellProps) {
           id="main-content"
           className={cn(
             'flex-1 overflow-y-auto p-4 md:p-6',
-            // Leave room for mobile bottom nav
-            'pb-20 md:pb-6'
+            // Leave room for mobile bottom nav (64px nav + 16px breathing room)
+            'pb-20 md:pb-8'
           )}
           tabIndex={-1}
         >
-          <div className="page-enter">{children}</div>
+          <div className="page-enter mx-auto w-full max-w-[1200px]">{children}</div>
         </main>
       </div>
 

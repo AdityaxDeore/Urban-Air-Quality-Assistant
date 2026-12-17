@@ -12,9 +12,10 @@ import {
   YAxis,
 } from 'recharts';
 import { cn } from '@/lib/utils';
-import { getAqiCategory, formatAqiValue } from '@/lib/formatters';
+import { getAqiCategory, formatAqiValue, getAqiBadgeStyle } from '@/lib/formatters';
 import type { HistoricalDataPoint } from '@/features/air-quality/types';
-import { AlertCircle } from 'lucide-react';
+import { EmptyState } from '@/components/ui/empty-state';
+import { AlertCircle, BarChart3 } from 'lucide-react';
 
 export interface AqiTrendChartProps {
   data: HistoricalDataPoint[];
@@ -77,8 +78,8 @@ function CustomAqiTooltip({ active, payload }: CustomTooltipProps) {
               </span>
               {category && (
                 <span
-                  className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-white"
-                  style={{ backgroundColor: category.color }}
+                  className="px-2 py-0.5 rounded text-[11px] font-semibold"
+                  style={getAqiBadgeStyle(category.key)}
                 >
                   {category.label}
                 </span>
@@ -117,6 +118,22 @@ export function AqiTrendChart({
         className={cn('w-full rounded-xl bg-card/40 border border-border/40 animate-pulse flex items-center justify-center text-xs text-muted-foreground', className)}
       >
         Initializing trend chart...
+      </div>
+    );
+  }
+
+  // Handle empty data cleanly
+  if (!data || data.length === 0) {
+    return (
+      <div
+        style={{ minHeight: height }}
+        className={cn('w-full rounded-lg border border-dashed border-border flex items-center justify-center p-6', className)}
+      >
+        <EmptyState
+          title="No Historical Trend Data"
+          description="No valid observations were recorded for this period."
+          icon={BarChart3}
+        />
       </div>
     );
   }

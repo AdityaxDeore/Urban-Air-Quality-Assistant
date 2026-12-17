@@ -17,28 +17,28 @@ export interface DataFreshnessBadgeProps {
 const FRESHNESS_CONFIG = {
   live: {
     label: 'Live',
-    variant: 'default' as const,
-    dotColor: 'bg-green-500',
+    variant: 'secondary' as const,
+    dotColor: 'bg-emerald-600',
   },
   recent: {
     label: 'Recent',
     variant: 'secondary' as const,
-    dotColor: 'bg-yellow-500',
+    dotColor: 'bg-amber-600',
   },
   stale: {
     label: 'Stale',
     variant: 'outline' as const,
-    dotColor: 'bg-orange-500',
+    dotColor: 'bg-amber-600',
   },
   outdated: {
     label: 'Outdated',
     variant: 'destructive' as const,
-    dotColor: 'bg-red-500',
+    dotColor: 'bg-destructive-foreground',
   },
   unknown: {
     label: 'Unknown',
     variant: 'outline' as const,
-    dotColor: 'bg-gray-400',
+    dotColor: 'bg-muted-foreground',
   },
 } as const;
 
