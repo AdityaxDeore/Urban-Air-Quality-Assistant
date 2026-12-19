@@ -237,6 +237,14 @@ describe('CPCB AQI Calculation Engine', () => {
       expect(calculateSubIndex('NO2', 40.5, 'µg/m³')?.subIndex).toBe(51);
     });
 
+    it('interpolates CO readings in the narrow decimal breakpoint gap', () => {
+      // CO ranges are decimal (0-1.0 then 1.001-2.0), so the gap is tiny.
+      expect(calculateSubIndex('CO', 1.0001)?.subIndex).toBe(50);
+      expect(calculateSubIndex('CO', 1.0001)?.category).toBe('GOOD');
+      expect(calculateSubIndex('CO', 1.0009)?.subIndex).toBe(51);
+      expect(calculateSubIndex('CO', 1.0009)?.category).toBe('SATISFACTORY');
+    });
+
     it('keeps existing integer-boundary outputs unchanged', () => {
       expect(calculateSubIndex('PM2_5', 30, 'µg/m³')?.subIndex).toBe(50);
       expect(calculateSubIndex('PM2_5', 31, 'µg/m³')?.subIndex).toBe(51);
