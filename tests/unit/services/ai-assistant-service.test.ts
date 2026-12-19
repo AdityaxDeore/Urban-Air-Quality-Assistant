@@ -121,4 +121,38 @@ describe('AI Assistant Service & Grounding Engine (Module D)', () => {
     );
     expect(result.reply).not.toContain('Follow standard CPCB environmental precautions');
   });
+
+  it('falls back to the MODERATELY_POLLUTED advisory when category is null', async () => {
+    const provider = new RuleBasedAiProvider();
+    const result = await provider.generateResponse({
+      systemPrompt: '',
+      userMessage: 'What is the current air quality in Delhi?',
+      conversationHistory: [],
+      context: {
+        location: 'Delhi',
+        stationName: 'Anand Vihar',
+        stationCode: 'DL001',
+        aqi: 150,
+        category: null,
+        categoryLabel: 'Unknown',
+        dominantPollutant: 'PM2_5',
+        dominantPollutantName: 'PM2.5',
+        pollutants: [],
+        isDataSufficient: true,
+        dataSufficiencyMessage: '',
+        measurementStatus: 'LIVE',
+        measurementTimestamp: '2026-12-17T00:00:00.000Z',
+        dataAgeHours: 0,
+        isStale: false,
+        weather: null,
+        historicalSummary: null,
+        sourceAttribution: 'CPCB',
+      },
+    });
+
+    expect(result.reply).toContain(
+      'Breathing discomfort to people with lungs, asthma, and heart diseases'
+    );
+    expect(result.reply).not.toContain('Follow standard CPCB environmental precautions');
+  });
 });
